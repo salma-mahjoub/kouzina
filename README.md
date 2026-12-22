@@ -52,3 +52,7 @@ name and every screen update on the next build.
 Usernames are mapped to an internal address (`<username>@recipes.invalid`) for Supabase Auth, so there is no
 email recovery. Instead each account gets a recovery code at sign-up (shown once, stored only as a bcrypt hash).
 A wrong code is limited to 5 tries per 15 minutes.
+
+## License
+
+[MIT](LICENSE)

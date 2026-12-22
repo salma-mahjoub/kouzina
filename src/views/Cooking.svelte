@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { fade, fly } from 'svelte/transition'
+  import { iosEase } from '../lib/ease'
   import { tr } from '../lib/i18n'
   import { go } from '../lib/route'
   import { scaleLine } from '../lib/scale'
@@ -8,102 +10,387 @@
 
   let { id, servings }: { id: string; servings?: number } = $props()
   const recipe = $derived($allRecipes.find((r) => r.id === id && !r.deleted))
+  const total = $derived(Math.max(recipe?.steps.length ?? 0, 1))
+
   let index = $state(0)
-  let drawer = $state(false)
+  let direction = $state(1)
+  let sheet = $state(false)
+  let checked = $state<Record<number, boolean>>({})
+  let dragX = $state(0)
+  let sheetY = $state(0)
+  let dragging = false
+  let startX = 0
+  let startY = 0
+
+  const calm =
+    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const ms = (n: number) => (calm ? 0 : n)
+
+  const last = $derived(index >= total - 1)
+
+  function go_(delta: number) {
+    const next = index + delta
+    if (next < 0) return
+    if (next >= total) return go(`#/r/${id}`)
+    direction = delta
+    index = next
+    navigator.vibrate?.(8)
+  }
+
+  function onDown(event: PointerEvent) {
+    dragging = true
+    startX = event.clientX
+    dragX = 0
+  }
+  function onMove(event: PointerEvent) {
+    if (dragging) dragX = (event.clientX - startX) * 0.5
+  }
+  function onUp() {
+    if (!dragging) return
+    dragging = false
+    if (dragX < -35) go_(1)
+    else if (dragX > 35) go_(-1)
+    dragX = 0
+  }
+
+  function sheetDown(event: PointerEvent) {
+    startY = event.clientY
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  }
+  function sheetMove(event: PointerEvent) {
+    if (event.buttons) sheetY = Math.max(0, event.clientY - startY)
+  }
+  function sheetUp() {
+    if (sheetY > 90) sheet = false
+    sheetY = 0
+  }
 
   onMount(() => {
     let release = () => {}
     keepAwake().then((r) => (release = r))
-    return () => release()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') go_(1)
+      else if (e.key === 'ArrowLeft') go_(-1)
+      else if (e.key === 'Escape') sheet ? (sheet = false) : go(`#/r/${id}`)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      release()
+      window.removeEventListener('keydown', onKey)
+    }
   })
-
-  const total = $derived(recipe?.steps.length ?? 0)
-  const last = $derived(index >= total - 1)
 </script>
 
 {#if recipe}
-  <div class="cook">
+  <div class="cook" transition:fade={{ duration: ms(250) }}>
+    <div class="glow" aria-hidden="true"></div>
+
     <header>
-      <button class="x" onclick={() => go(`#/r/${id}`)} aria-label={$tr('close')}>✕</button>
-      <span>{$tr('stepOf', { n: Math.min(index + 1, Math.max(total, 1)), total: Math.max(total, 1) })}</span>
-      <button class="link" onclick={() => (drawer = !drawer)}>{$tr('showIngredients')}</button>
+      <button class="glass round" onclick={() => go(`#/r/${id}`)} aria-label={$tr('close')}>✕</button>
+      <div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax={total} aria-valuenow={index + 1}>
+        {#each { length: total } as _, i (i)}
+          <span class={i <= index ? 'seg on' : 'seg'}></span>
+        {/each}
+      </div>
+      <button class="glass pill" onclick={() => (sheet = true)}>{$tr('showIngredients')}</button>
     </header>
 
-    {#if drawer}
-      <ul class="drawer">
-        {#each recipe.ingredients as line, i (i)}<li>{scaleLine(line, recipe.servings, servings ?? recipe.servings)}</li>{/each}
-      </ul>
-    {/if}
-
-    <p class="step">{recipe.steps[index] ?? recipe.title}</p>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      class="stage"
+      onpointerdown={onDown}
+      onpointermove={onMove}
+      onpointerup={onUp}
+      onpointercancel={onUp}
+    >
+      {#key index}
+        <div
+          class="step"
+          style:transform={`translateX(${dragX}px)`}
+          in:fly={{ x: direction * 80, duration: ms(550), easing: iosEase, opacity: 0 }}
+          out:fly={{ x: direction * -80, duration: ms(300), easing: iosEase, opacity: 0 }}
+        >
+          <span class="count">{$tr('stepOf', { n: index + 1, total })}</span>
+          <span class="ghost-n" aria-hidden="true">{index + 1}</span>
+          <p>{recipe.steps[index] ?? recipe.title}</p>
+        </div>
+      {/key}
+    </div>
 
     <footer>
-      <button class="btn ghost" disabled={index === 0} onclick={() => index--}>{$tr('previous')}</button>
-      <button class="btn" onclick={() => (last ? go(`#/r/${id}`) : index++)}>
-        {last ? $tr('finish') : $tr('next')}
+      <button class="glass round big" disabled={index === 0} onclick={() => go_(-1)} aria-label={$tr('previous')}>
+        ‹
       </button>
+      <button class="next" onclick={() => go_(1)}>{last ? `✓ ${$tr('finish')}` : `${$tr('next')} ›`}</button>
     </footer>
+
+    {#if sheet}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div class="backdrop" onclick={() => (sheet = false)} transition:fade={{ duration: ms(300) }}></div>
+      <div
+        class="sheet"
+        style:transform={`translateY(${sheetY}px)`}
+        style:transition={sheetY ? 'none' : 'transform 0.4s cubic-bezier(0.32, 0.72, 0, 1)'}
+        transition:fly={{ y: 520, duration: ms(500), easing: iosEase, opacity: 1 }}
+      >
+        <div class="handle" onpointerdown={sheetDown} onpointermove={sheetMove} onpointerup={sheetUp} role="presentation">
+          <span></span>
+        </div>
+        <h2>{$tr('ingredients')}</h2>
+        <ul>
+          {#each recipe.ingredients as line, i (i)}
+            <li>
+              <button class={checked[i] ? 'row done' : 'row'} onclick={() => (checked[i] = !checked[i])}>
+                <span class="box">{checked[i] ? '✓' : ''}</span>
+                <span>{scaleLine(line, recipe.servings, servings ?? recipe.servings)}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
   </div>
 {/if}
 
 <style>
   .cook {
+    --spring: cubic-bezier(0.32, 0.72, 0, 1);
     position: fixed;
     inset: 0;
-    background: var(--ink);
-    color: var(--cream);
+    z-index: 10;
     display: flex;
     flex-direction: column;
-    padding: 1rem 1.25rem;
-    z-index: 10;
+    padding: max(1rem, env(safe-area-inset-top)) 1.25rem max(1rem, env(safe-area-inset-bottom));
+    background: #1c1412;
+    color: var(--cream);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .glow {
+    position: absolute;
+    width: 120vw;
+    height: 120vw;
+    max-width: 800px;
+    max-height: 800px;
+    right: -40%;
+    top: -35%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(179 38 30 / 0.55), transparent 65%);
+    pointer-events: none;
   }
   header {
+    position: relative;
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    color: #cdbfb4;
+    gap: 0.8rem;
   }
-  .x,
-  .link {
+  .glass {
     border: 0;
-    background: none;
-    color: inherit;
+    color: var(--cream);
+    background: rgb(250 245 236 / 0.12);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition:
+      transform 0.25s var(--spring),
+      background 0.25s;
+  }
+  .glass:active:not(:disabled) {
+    transform: scale(0.92);
+    background: rgb(250 245 236 / 0.22);
+  }
+  .glass:disabled {
+    opacity: 0.3;
+  }
+  .round {
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
     font-size: 1rem;
+    flex: none;
   }
-  .link {
-    text-decoration: underline;
+  .pill {
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    flex: none;
   }
-  .drawer {
-    background: #3a2d29;
-    border-radius: var(--radius);
-    padding: 1rem 1.5rem;
-    margin: 0.8rem 0 0;
-    display: grid;
-    gap: 0.3rem;
-    max-height: 35vh;
-    overflow: auto;
-  }
-  .step {
+  .progress {
     flex: 1;
     display: flex;
-    align-items: center;
+    gap: 4px;
+  }
+  .seg {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: rgb(250 245 236 / 0.18);
+    position: relative;
+    overflow: hidden;
+  }
+  .seg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--cream);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.6s var(--spring);
+  }
+  .seg.on::after {
+    transform: scaleX(1);
+  }
+
+  .stage {
+    position: relative;
+    flex: 1;
+    margin: 1rem 0;
+    touch-action: pan-y;
+  }
+  .step {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+    will-change: transform, opacity;
+  }
+  .count {
+    font-size: 0.8rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #e0a39e;
+    z-index: 1;
+  }
+  .ghost-n {
+    position: absolute;
+    right: -0.05em;
+    top: 50%;
+    transform: translateY(-62%);
     font-family: var(--font-serif);
-    font-size: clamp(1.6rem, 6vw, 2.6rem);
-    line-height: 1.3;
+    font-size: min(70vw, 420px);
+    font-weight: 700;
+    line-height: 1;
+    color: rgb(250 245 236 / 0.05);
+    pointer-events: none;
+  }
+  .step p {
+    position: relative;
     margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.7rem, 6.2vw, 2.7rem);
+    line-height: 1.28;
+    letter-spacing: -0.01em;
   }
+
   footer {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    position: relative;
+    display: flex;
     gap: 0.75rem;
-    padding-bottom: 0.5rem;
   }
-  footer .btn {
-    padding: 1.1rem;
+  .big {
+    width: 3.6rem;
+    height: 3.6rem;
+    font-size: 1.8rem;
+    line-height: 1;
+  }
+  .next {
+    flex: 1;
+    border: 0;
+    border-radius: 999px;
+    padding: 1rem;
+    background: var(--tomato);
+    color: #fff;
     font-size: 1.1rem;
+    font-weight: 600;
+    box-shadow: 0 10px 30px rgb(179 38 30 / 0.45);
+    transition:
+      transform 0.25s var(--spring),
+      box-shadow 0.25s var(--spring);
   }
-  footer .ghost {
-    color: var(--cream);
-    border-color: #5a4a44;
+  .next:active {
+    transform: scale(0.96);
+    box-shadow: 0 4px 12px rgb(179 38 30 / 0.4);
+  }
+
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 0.45);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 72vh;
+    overflow: auto;
+    padding: 0 1.4rem max(1.5rem, env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    background: var(--cream);
+    color: var(--ink);
+  }
+  .handle {
+    position: sticky;
+    top: 0;
+    display: grid;
+    place-items: center;
+    padding: 0.7rem 0 0.9rem;
+    background: var(--cream);
+    touch-action: none;
+    cursor: grab;
+  }
+  .handle span {
+    width: 2.6rem;
+    height: 5px;
+    border-radius: 3px;
+    background: #cdbfae;
+  }
+  .sheet h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.4rem;
+  }
+  .sheet ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.75rem 0;
+    border: 0;
+    border-top: 1px dashed var(--line);
+    background: none;
+    text-align: left;
+    color: var(--ink);
+    font-size: 1.05rem;
+  }
+  .box {
+    flex: none;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--tomato);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 0.8rem;
+    transition:
+      background 0.25s var(--spring),
+      transform 0.25s var(--spring);
+  }
+  .done .box {
+    background: var(--tomato);
+    transform: scale(1.12);
+  }
+  .done span:last-child {
+    color: var(--muted);
+    text-decoration: line-through;
   }
 </style>

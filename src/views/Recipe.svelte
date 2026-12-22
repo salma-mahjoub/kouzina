@@ -10,7 +10,9 @@
   const recipe = $derived($allRecipes.find((r) => r.id === id && !r.deleted))
   const category = $derived($categories.find((c) => c.id === recipe?.category_id))
   let servings = $state<number | null>(null)
+  let checked = $state<Record<number, boolean>>({})
   const current = $derived(servings ?? recipe?.servings ?? 4)
+  const notes = $derived(recipe?.notes ? recipe.notes.split('\n').filter(Boolean) : [])
 
   async function remove() {
     if (!confirm($tr('confirmDelete'))) return
@@ -22,43 +24,69 @@
 {#if recipe}
   <article>
     <a class="back" href="#/">← {$tr('back')}</a>
-    {#if recipe.photo_path}
-      <div class="hero"><Photo path={recipe.photo_path} full alt={recipe.title} /></div>
-    {/if}
-    <h1>{recipe.title}</h1>
-    {#if category}<p class="cat">{categoryLabel(category, $tr)}</p>{/if}
+
+    <header class={recipe.photo_path ? 'hero photo' : 'hero'}>
+      {#if recipe.photo_path}<div class="img"><Photo path={recipe.photo_path} full alt="" /></div>{/if}
+      <div class="rings" aria-hidden="true"></div>
+      <div class="titles">
+        {#if category}<span class="tag">{categoryLabel(category, $tr)}</span>{/if}
+        <h1>{recipe.title}</h1>
+        <p class="meta">
+          {$tr('servings', { n: recipe.servings })} · {$tr('ingredientsCount', { n: recipe.ingredients.length })} ·
+          {$tr('stepsCount', { n: recipe.steps.length })}
+        </p>
+      </div>
+    </header>
 
     <div class="actions">
-      <a class="btn" href={`#/cook/${id}?s=${current}`}>{$tr('cook')}</a>
+      <a class="btn cook" href={`#/cook/${id}?s=${current}`}>▶ {$tr('startCooking')}</a>
       <a class="btn ghost" href={`#/edit/${id}`}>{$tr('edit')}</a>
       <button class="btn ghost" onclick={remove}>{$tr('delete')}</button>
     </div>
 
-    <section>
-      <div class="head">
-        <h2>{$tr('ingredients')}</h2>
-        <div class="stepper" aria-label={$tr('servingsLabel')}>
-          <button aria-label="-" onclick={() => (servings = Math.max(1, current - 1))}>−</button>
-          <span>{$tr('servings', { n: current })}</span>
-          <button aria-label="+" onclick={() => (servings = Math.min(99, current + 1))}>+</button>
+    {#if recipe.ingredients.length}
+      <section class="card">
+        <div class="head">
+          <h2>{$tr('ingredients')}</h2>
+          <div class="stepper" role="group" aria-label={$tr('servingsLabel')}>
+            <button aria-label="-" onclick={() => (servings = Math.max(1, current - 1))}>−</button>
+            <span>{$tr('servings', { n: current })}</span>
+            <button aria-label="+" onclick={() => (servings = Math.min(99, current + 1))}>+</button>
+          </div>
         </div>
-      </div>
-      <ul>
-        {#each recipe.ingredients as line, i (i)}<li>{scaleLine(line, recipe.servings, current)}</li>{/each}
-      </ul>
-    </section>
+        <ul class="ingredients">
+          {#each recipe.ingredients as line, i (i)}
+            <li>
+              <button class={checked[i] ? 'tick done' : 'tick'} onclick={() => (checked[i] = !checked[i])}>
+                <span class="box">{checked[i] ? '✓' : ''}</span>
+                <span class="label">{scaleLine(line, recipe.servings, current)}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
 
     {#if recipe.steps.length}
       <section>
         <h2>{$tr('steps')}</h2>
-        <ol>{#each recipe.steps as step, i (i)}<li>{step}</li>{/each}</ol>
+        <ol class="steps">
+          {#each recipe.steps as step, i (i)}
+            <li>
+              <span class="n">{i + 1}</span>
+              <p>{step}</p>
+            </li>
+          {/each}
+        </ol>
       </section>
     {/if}
 
-    {#if recipe.notes}
+    {#if notes.length}
       <section>
         <h2>{$tr('notes')}</h2>
-        <p class="notes">{recipe.notes}</p>
+        <ul class="notes">
+          {#each notes as note, i (i)}<li>{note}</li>{/each}
+        </ul>
       </section>
     {/if}
 
@@ -73,29 +101,79 @@
 <style>
   article {
     display: grid;
-    gap: 1rem;
+    gap: 1.5rem;
     padding-bottom: 3rem;
   }
   .back {
     color: var(--muted);
     text-decoration: none;
   }
+
   .hero {
-    aspect-ratio: 16 / 10;
-    border-radius: var(--radius);
+    position: relative;
+    isolation: isolate;
     overflow: hidden;
-    background: #f1e3d2;
+    min-height: 220px;
+    display: flex;
+    align-items: flex-end;
+    padding: 1.5rem;
+    border-radius: 28px;
+    color: var(--cream);
+    background: linear-gradient(150deg, var(--tomato) 0%, #7d1712 100%);
+  }
+  .hero.photo {
+    min-height: 300px;
+  }
+  .img {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+  }
+  .hero.photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(to top, rgb(30 12 10 / 0.85) 5%, rgb(30 12 10 / 0) 65%);
+  }
+  .rings {
+    position: absolute;
+    z-index: -1;
+    right: -70px;
+    top: -70px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    border: 1px solid rgb(250 245 236 / 0.25);
+    box-shadow:
+      0 0 0 28px rgb(250 245 236 / 0.07),
+      0 0 0 60px rgb(250 245 236 / 0.05);
+  }
+  .hero.photo .rings {
+    display: none;
+  }
+  .tag {
+    display: inline-block;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    background: rgb(250 245 236 / 0.18);
+    backdrop-filter: blur(8px);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
   h1 {
-    margin: 0;
-    font-size: 2rem;
+    margin: 0.5rem 0 0.3rem;
+    font-size: clamp(1.9rem, 7vw, 2.8rem);
+    line-height: 1.05;
   }
-  .cat {
-    margin: -0.5rem 0 0;
-    color: var(--tomato);
-    font-weight: 600;
+  .meta {
+    margin: 0;
+    opacity: 0.85;
     font-size: 0.9rem;
   }
+
   .actions {
     display: flex;
     gap: 0.5rem;
@@ -104,25 +182,50 @@
   .actions a {
     text-decoration: none;
   }
+  .cook {
+    flex: 1 1 100%;
+    text-align: center;
+    background: var(--ink);
+    padding: 0.95rem;
+  }
+  .cook:hover {
+    background: #000;
+  }
+  .actions .ghost {
+    flex: 1;
+    text-align: center;
+  }
+
+  h2 {
+    margin: 0 0 0.8rem;
+    font-size: 1.4rem;
+  }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 1.2rem 1.2rem 0.8rem;
+    box-shadow: 0 1px 0 var(--line);
+  }
   .head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 1rem;
+    gap: 0.8rem;
     flex-wrap: wrap;
+    margin-bottom: 0.4rem;
   }
-  h2 {
+  .head h2 {
     margin: 0;
-    font-size: 1.3rem;
   }
   .stepper {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    background: var(--paper);
-    border: 1px solid var(--line);
+    gap: 0.5rem;
+    background: var(--cream);
     border-radius: 999px;
     padding: 0.2rem;
+    font-size: 0.9rem;
   }
   .stepper button {
     width: 2rem;
@@ -131,16 +234,91 @@
     border-radius: 50%;
     background: var(--tomato);
     color: #fff;
+    font-size: 1.1rem;
   }
-  ul,
-  ol {
-    padding-left: 1.2rem;
+  .ingredients {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .ingredients li + li {
+    border-top: 1px dashed var(--line);
+  }
+  .tick {
+    width: 100%;
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
+    text-align: left;
+    border: 0;
+    background: none;
+    padding: 0.7rem 0;
+    color: var(--ink);
+    font-size: 1rem;
+  }
+  .box {
+    flex: none;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--tomato);
     display: grid;
-    gap: 0.5rem;
+    place-items: center;
+    color: #fff;
+    font-size: 0.8rem;
+    transition:
+      background 0.25s cubic-bezier(0.32, 0.72, 0, 1),
+      transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
   }
-  .notes {
-    white-space: pre-wrap;
+  .done .box {
+    background: var(--tomato);
+    transform: scale(1.1);
+  }
+  .done .label {
     color: var(--muted);
+    text-decoration: line-through;
+  }
+
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.1rem;
+  }
+  .steps li {
+    display: grid;
+    grid-template-columns: 3rem 1fr;
+    gap: 0.5rem;
+    align-items: start;
+  }
+  .n {
+    font-family: var(--font-serif);
+    font-size: 2.6rem;
+    line-height: 0.9;
+    font-weight: 600;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--tomato);
+  }
+  .steps p {
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.55;
+  }
+
+  .notes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.6rem;
+  }
+  .notes li {
+    padding: 0.8rem 1rem;
+    border-left: 3px solid var(--tomato);
+    background: var(--paper);
+    border-radius: 0 14px 14px 0;
+    color: #4a3b36;
   }
   .source {
     color: var(--tomato);

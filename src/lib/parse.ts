@@ -8,18 +8,44 @@ export interface ParsedRecipe {
 type Section = 'ingredients' | 'steps' | 'notes'
 
 const HEADINGS: Array<[Section, RegExp]> = [
-  ['ingredients', /^ingr[ée]dients?$/i],
-  ['steps', /^(?:[ée]tapes?|steps?|pr[ée]paration|method|instructions?|directions?|recette)$/i],
-  ['notes', /^(?:notes?|astuces?|tips?|remarques?)$/i],
+  ['ingredients', /^(?:les\s+)?ingr[ée]dients?(?:\s+n[ée]cessaires?)?$/i],
+  [
+    'steps',
+    /^(?:les\s+)?(?:[ée]tapes?(?:\s+de\s+(?:la\s+)?(?:pr[ée]paration|recette))?|steps?|pr[ée]paration|m[ée]thode|method|instructions?|directions?|proc[ée]dure|recette|d[ée]roulement)$/i,
+  ],
+  [
+    'notes',
+    /^(?:notes?|astuces?|tips?|remarques?|conseils?(?:\s+du\s+chef)?|variantes?|pour\s+servir|conservation|bon\s+app[ée]tit)$/i,
+  ],
 ]
 
-function headingOf(line: string): Section | undefined {
-  const bare = line.replace(/[:：\s*#_-]+$/g, '').replace(/^[#*\s_-]+/, '')
-  return HEADINGS.find(([, re]) => re.test(bare))?.[0]
+const STEP_N = /^(?:[ée]tape|step)\s*\d+\s*(?:[:.\-–—)]\s*(.*))?$/i
+
+/** Removes markdown, emojis, numbering and trailing punctuation so a heading line can be compared. */
+function bare(line: string, trimEnd = true): string {
+  const text = line
+    .replace(/\*\*|__|`/g, '')
+    .replace(/^[^\p{L}\p{N}]+/u, '')
+    .replace(/^\d+\s*[.)]\s+/, '')
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(/\s+pour\s+\d+.*$/i, '')
+  return (trimEnd ? text.replace(/[\s:：.\-–—*#]+$/g, '') : text).trim()
+}
+
+function headingOf(line: string): { section: Section; inline?: string } | undefined {
+  if (line.length > 80) return undefined
+  const text = bare(line)
+  const stepN = bare(line, false).match(STEP_N)
+  if (stepN) return { section: 'steps', inline: stepN[1]?.trim() || undefined }
+  const found = HEADINGS.find(([, re]) => re.test(text))
+  return found ? { section: found[0] } : undefined
 }
 
 function cleanItem(line: string): string {
-  return line.replace(/^\s*(?:[-•*–·▪️✔️✅]+|\d+\s*[.)])\s*/u, '').trim()
+  return line
+    .replace(/\*\*|__/g, '')
+    .replace(/^\s*(?:[-•*–·▪✔✅☐]+️?|\d+[.)](?=\s))\s*/u, '')
+    .trim()
 }
 
 /** Splits free text (ChatGPT answer, social caption) into recipe fields. Never drops text. */
@@ -38,19 +64,22 @@ export function parseRecipeText(raw: string): ParsedRecipe {
   lines.forEach((line, index) => {
     const heading = headingOf(line)
     if (heading) {
-      current = heading
+      current = heading.section
+      if (heading.inline) result.steps.push(cleanItem(heading.inline))
       return
     }
     if (current === 'intro') {
-      if (index === 0 && line.length <= 80 && cleanItem(line) === line) result.title = line
-      else notes.push(line)
+      const title = line.replace(/\*\*|__/g, '').replace(/^[^\p{L}\p{N}]+/u, '').trim()
+      if (index === 0 && title && title.length <= 80 && cleanItem(line) === line.replace(/\*\*|__/g, '')) {
+        result.title = title
+      } else notes.push(cleanItem(line))
     } else if (current === 'notes') {
-      notes.push(line)
+      notes.push(cleanItem(line))
     } else {
       result[current].push(cleanItem(line))
     }
   })
 
-  result.notes = notes.join('\n')
+  result.notes = notes.filter(Boolean).join('\n')
   return result
 }

@@ -34,3 +34,43 @@ describe('parseRecipeText', () => {
     expect(parseRecipeText('  \n ')).toEqual({ ingredients: [], steps: [], notes: '' })
   })
 })
+
+describe('parseRecipeText with chatbot formatting', () => {
+  it('handles markdown headings, bold, emojis and qualifiers', () => {
+    const r = parseRecipeText(
+      [
+        '# 🍰 Gâteau au chocolat fondant',
+        '',
+        'Un classique facile et rapide.',
+        '',
+        '## 🛒 Ingrédients (pour 6 personnes)',
+        '- **200 g** de chocolat noir',
+        '- 3 œufs',
+        '* 2.5 dl de crème',
+        '',
+        '## 👩‍🍳 Préparation',
+        '1. Préchauffer le four à 180°C.',
+        '2. Faire fondre le chocolat.',
+        '',
+        '**Astuces :**',
+        '- Ne pas trop cuire.',
+      ].join('\n'),
+    )
+    expect(r.title).toBe('Gâteau au chocolat fondant')
+    expect(r.ingredients).toEqual(['200 g de chocolat noir', '3 œufs', '2.5 dl de crème'])
+    expect(r.steps).toEqual(['Préchauffer le four à 180°C.', 'Faire fondre le chocolat.'])
+    expect(r.notes).toContain('Un classique facile et rapide.')
+    expect(r.notes).toContain('Ne pas trop cuire.')
+  })
+
+  it('handles "Étape N :" lines with and without inline text', () => {
+    const r = parseRecipeText('Ingrédients :\n- farine\n\nÉtape 1 : Mélanger la farine.\nÉtape 2\nCuire 20 min.')
+    expect(r.steps).toEqual(['Mélanger la farine.', 'Cuire 20 min.'])
+  })
+
+  it('recognises "Ingrédients nécessaires" and "Étapes de préparation"', () => {
+    const r = parseRecipeText('Ingrédients nécessaires :\nsucre\nÉtapes de préparation :\nmélanger')
+    expect(r.ingredients).toEqual(['sucre'])
+    expect(r.steps).toEqual(['mélanger'])
+  })
+})

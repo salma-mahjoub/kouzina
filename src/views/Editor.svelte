@@ -5,20 +5,22 @@
   import { compressPhoto } from '../lib/photo'
   import { go } from '../lib/route'
   import { allRecipes, categories, saveRecipe } from '../lib/store'
+  import ListEditor from '../components/ListEditor.svelte'
   import Photo from '../components/Photo.svelte'
 
   let { id }: { id?: string } = $props()
   // svelte-ignore state_referenced_locally
   const existing = id ? $allRecipes.find((r) => r.id === id) : undefined
 
-  const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean)
+  const clean = (list: string[]) => list.map((l) => l.trim()).filter(Boolean)
 
   let title = $state(existing?.title ?? '')
   let categoryId = $state<string | null>(existing?.category_id ?? null)
   let servings = $state(existing?.servings ?? 4)
-  let ingredients = $state(existing?.ingredients.join('\n') ?? '')
-  let steps = $state(existing?.steps.join('\n') ?? '')
-  let notes = $state(existing?.notes ?? '')
+  let ingredients = $state<string[]>(existing?.ingredients ?? [])
+  let steps = $state<string[]>(existing?.steps ?? [])
+  let notes = $state<string[]>(existing?.notes ? existing.notes.split('\n') : [])
+  let version = $state(0)
   let source = $state(existing?.source_url ?? '')
   let pasted = $state('')
   let newPhoto = $state<Blob | null>(null)
@@ -30,10 +32,11 @@
   function importText() {
     const parsed = parseRecipeText(pasted)
     if (parsed.title && !title.trim()) title = parsed.title
-    if (parsed.ingredients.length) ingredients = parsed.ingredients.join('\n')
-    if (parsed.steps.length) steps = parsed.steps.join('\n')
-    if (parsed.notes) notes = notes ? `${notes}\n${parsed.notes}` : parsed.notes
+    if (parsed.ingredients.length) ingredients = parsed.ingredients
+    if (parsed.steps.length) steps = parsed.steps
+    if (parsed.notes) notes = [...clean(notes), ...parsed.notes.split('\n')]
     pasted = ''
+    version++
   }
 
   async function pickPhoto(event: Event) {
@@ -57,9 +60,9 @@
       title,
       category_id: categoryId,
       servings: Math.max(1, Math.round(servings) || 1),
-      ingredients: lines(ingredients),
-      steps: lines(steps),
-      notes: notes.trim(),
+      ingredients: clean(ingredients),
+      steps: clean(steps),
+      notes: clean(notes).join('\n'),
       source_url: source.trim() || null,
       photo: newPhoto,
       removePhoto,
@@ -100,15 +103,20 @@
     </label>
   </div>
 
-  <label class="field">
-    {$tr('ingredients')} · {$tr('ingredientsHint')}
-    <textarea rows="6" bind:value={ingredients}></textarea>
-  </label>
-  <label class="field">
-    {$tr('steps')} · {$tr('stepsHint')}
-    <textarea rows="6" bind:value={steps}></textarea>
-  </label>
-  <label class="field">{$tr('notes')}<textarea rows="3" bind:value={notes}></textarea></label>
+  {#key version}
+    <div class="field">
+      {$tr('ingredients')}
+      <ListEditor bind:items={ingredients} placeholder={$tr('ingredientPlaceholder')} addLabel={$tr('addIngredient')} />
+    </div>
+    <div class="field">
+      {$tr('steps')}
+      <ListEditor bind:items={steps} numbered placeholder={$tr('stepPlaceholder')} addLabel={$tr('addStep')} />
+    </div>
+    <div class="field">
+      {$tr('notes')}
+      <ListEditor bind:items={notes} placeholder={$tr('notePlaceholder')} addLabel={$tr('addNote')} />
+    </div>
+  {/key}
   <label class="field">{$tr('source')}<input type="url" inputmode="url" bind:value={source} placeholder="https://" /></label>
 
   <div class="field">

@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { signIn, signUp } from '../lib/auth'
-  import { tr } from '../lib/i18n'
+  import { resetPasswordWithCode, signIn, signUp } from '../lib/auth'
+  import { lang, tr } from '../lib/i18n'
+  import { formatRecoveryCode } from '../lib/recovery'
 
-  let mode = $state<'signIn' | 'signUp'>('signIn')
+  let mode = $state<'signIn' | 'signUp' | 'reset'>('signIn')
+  let code = $state('')
   let username = $state('')
   let password = $state('')
   let error = $state('')
@@ -10,7 +12,7 @@
 
   function messageFor(e: unknown): string {
     const text = e instanceof Error ? e.message : ''
-    if (text === 'invalidUsername' || text === 'confirmationRequired') return text
+    if (text === 'invalidUsername' || text === 'confirmationRequired' || text === 'invalidRecovery') return text
     if (/invalid login/i.test(text)) return 'invalidCredentials'
     if (/already|registered/i.test(text)) return 'userExists'
     if (/password/i.test(text)) return 'passwordTooShort'
@@ -26,7 +28,8 @@
     }
     busy = true
     try {
-      await (mode === 'signIn' ? signIn : signUp)(username, password)
+      if (mode === 'reset') await resetPasswordWithCode(username, code, password)
+      else await (mode === 'signIn' ? signIn : signUp)(username, password)
     } catch (e) {
       error = messageFor(e)
     } finally {
@@ -40,8 +43,22 @@
     {$tr('username')}
     <input bind:value={username} autocomplete="username" autocapitalize="none" spellcheck="false" required />
   </label>
+  {#if mode === 'reset'}
+    <label>
+      {$tr('codeLabel')}
+      <input
+        value={code}
+        oninput={(e) => (code = formatRecoveryCode(e.currentTarget.value))}
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        placeholder="XXXX-XXXX-XXXX-XXXX"
+        required
+      />
+    </label>
+  {/if}
   <label>
-    {$tr('password')}
+    {$tr(mode === 'reset' ? 'newPassword' : 'password')}
     <input
       type="password"
       bind:value={password}
@@ -50,13 +67,28 @@
     />
   </label>
   {#if error}<p class="error" role="alert">{$tr(error)}</p>{/if}
-  <button class="primary" disabled={busy}>{$tr(mode)}</button>
-  <p class="switch">
-    {$tr(mode === 'signIn' ? 'noAccount' : 'haveAccount')}
-    <button type="button" class="link" onclick={() => (mode = mode === 'signIn' ? 'signUp' : 'signIn')}>
-      {$tr(mode === 'signIn' ? 'signUp' : 'signIn')}
-    </button>
-  </p>
+  <button class="primary" disabled={busy}>{$tr(mode === 'reset' ? 'resetAction' : mode)}</button>
+  {#if mode === 'reset'}
+    <p class="switch">
+      <button type="button" class="link" onclick={() => (mode = 'signIn')}>{$tr('backToLogin')}</button>
+    </p>
+  {:else}
+    {#if mode === 'signIn'}
+      <p class="switch">
+        <button type="button" class="link" onclick={() => (mode = 'reset')}>{$tr('forgotPassword')}</button>
+      </p>
+    {/if}
+    <p class="switch">
+      {$tr(mode === 'signIn' ? 'noAccount' : 'haveAccount')}
+      <button type="button" class="link" onclick={() => (mode = mode === 'signIn' ? 'signUp' : 'signIn')}>
+        {$tr(mode === 'signIn' ? 'signUp' : 'signIn')}
+      </button>
+    </p>
+  {/if}
+  <div class="langs" role="group" aria-label="Language">
+    <button type="button" class={$lang === 'fr' ? 'on' : ''} onclick={() => lang.set('fr')}>Français</button>
+    <button type="button" class={$lang === 'en' ? 'on' : ''} onclick={() => lang.set('en')}>English</button>
+  </div>
 </form>
 
 <style>
@@ -106,6 +138,22 @@
     text-align: center;
     color: var(--muted);
     font-size: 0.9rem;
+  }
+  .langs {
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+  .langs button {
+    border: 0;
+    background: none;
+    color: var(--muted);
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+  }
+  .langs .on {
+    background: var(--tomato);
+    color: #fff;
   }
   .error {
     margin: 0;

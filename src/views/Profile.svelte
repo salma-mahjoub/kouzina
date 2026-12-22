@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { changePassword, session, signOut, usernameFromEmail } from '../lib/auth'
+  import { changePassword, createRecoveryCode, pendingRecoveryCode, session, signOut, usernameFromEmail } from '../lib/auth'
+  import { ask } from '../lib/dialog'
   import { tr } from '../lib/i18n'
 
   const username = $derived(usernameFromEmail($session?.user.email))
@@ -9,6 +10,21 @@
   let error = $state('')
   let done = $state(false)
   let busy = $state(false)
+
+  async function regenerate() {
+    const ok = await ask({
+      title: $tr('regenerateTitle'),
+      message: $tr('regenerateHint'),
+      confirmLabel: $tr('regenerate'),
+      cancelLabel: $tr('cancel'),
+    })
+    if (!ok) return
+    try {
+      pendingRecoveryCode.set(await createRecoveryCode())
+    } catch {
+      error = 'genericError'
+    }
+  }
 
   async function submit(event: SubmitEvent) {
     event.preventDefault()
@@ -56,6 +72,12 @@
     <button class="btn" disabled={busy}>{$tr('save')}</button>
   </form>
 
+  <section class="recovery">
+    <h2>{$tr('codeLabel')}</h2>
+    <p>{$tr('recoveryHelp')}</p>
+    <button class="btn ghost" onclick={regenerate}>{$tr('regenerate')}</button>
+  </section>
+
   <button class="btn ghost" onclick={signOut}>{$tr('signOut')}</button>
 </div>
 
@@ -99,6 +121,11 @@
   h2 {
     margin: 0;
     font-size: 1.2rem;
+  }
+  .recovery p {
+    margin: 0.3rem 0 0.8rem;
+    color: var(--muted);
+    font-size: 0.9rem;
   }
   .error {
     margin: 0;

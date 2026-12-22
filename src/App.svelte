@@ -1,6 +1,6 @@
 <script lang="ts">
   import Dialog from './components/Dialog.svelte'
-  import { session, usernameFromEmail } from './lib/auth'
+  import { pendingRecoveryCode, session, usernameFromEmail } from './lib/auth'
   import { lang, tr } from './lib/i18n'
   import { route } from './lib/route'
   import { pendingCount, startStore, status, stopStore } from './lib/store'
@@ -10,6 +10,7 @@
   import Login from './views/Login.svelte'
   import Profile from './views/Profile.svelte'
   import Recipe from './views/Recipe.svelte'
+  import RecoveryCode from './views/RecoveryCode.svelte'
 
   const userId = $derived($session?.user.id ?? null)
 
@@ -56,6 +57,8 @@
   {:else if $session === null}
     <p class="tagline">{$tr('tagline')}</p>
     <Login />
+  {:else if $pendingRecoveryCode}
+    <RecoveryCode />
   {:else if $route.name === 'profile'}
     <Profile />
   {:else if $route.name === 'new'}

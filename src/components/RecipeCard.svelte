@@ -59,7 +59,7 @@
 </script>
 
 <div class="swipe">
-  <button class="delete" onclick={remove} aria-label={$tr('delete')} tabindex={open ? 0 : -1}>🗑 {$tr('delete')}</button>
+  <button class="delete" onclick={remove} aria-label={$tr('delete')} tabindex={open ? 0 : -1}>{$tr('delete')}</button>
   <a
     class={dragging ? 'card drag' : 'card'}
     style:transform={`translateX(${offset}px)`}

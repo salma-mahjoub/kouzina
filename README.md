@@ -1,4 +1,4 @@
-# Recettes / Recipes
+# Kouzina
 
 A small, fast recipe keeper that works offline. Write a recipe on your phone or computer, save it, done.
 Recipes live in the cloud, not on your device, and sync automatically when the connection comes back.

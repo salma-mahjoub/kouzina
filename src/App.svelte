@@ -6,7 +6,6 @@
   import { tr } from './lib/i18n'
   import { route } from './lib/route'
   import { pendingCount, startStore, status, stopStore } from './lib/store'
-  import About from './views/About.svelte'
   import Cooking from './views/Cooking.svelte'
   import Editor from './views/Editor.svelte'
   import Home from './views/Home.svelte'
@@ -14,15 +13,12 @@
   import Profile from './views/Profile.svelte'
   import Recipe from './views/Recipe.svelte'
   import RecoveryCode from './views/RecoveryCode.svelte'
-  import Settings from './views/Settings.svelte'
 
   const userId = $derived($session?.user.id ?? null)
   const username = $derived(usernameFromEmail($session?.user.email))
   const name = $derived($route.name)
   const editing = $derived(name === 'new' || name === 'edit' || name === 'cook')
-  const section = $derived(
-    name === 'profile' || name === 'settings' || name === 'about' ? name : name === 'new' ? 'new' : 'home',
-  )
+  const section = $derived(name === 'profile' ? 'profile' : name === 'new' ? 'new' : 'home')
 
   $effect(() => {
     if (userId) void startStore(userId)
@@ -52,8 +48,6 @@
       <a class="new" href="#/new"><Icon name="plus" size={18} /> {$tr('newRecipe')}</a>
       <nav>
         <a class={section === 'home' ? 'on' : ''} href="#/"><Icon name="recipes" size={20} /> {$tr('myRecipes')}</a>
-        <a class={name === 'settings' ? 'on' : ''} href="#/settings"><Icon name="settings" size={20} /> {$tr('settings')}</a>
-        <a class={name === 'about' ? 'on' : ''} href="#/about"><Icon name="info" size={20} /> {$tr('about')}</a>
       </nav>
       <a class={name === 'profile' ? 'me on' : 'me'} href="#/profile">
         <span class="avatar">{username.slice(0, 1).toUpperCase()}</span>
@@ -85,10 +79,6 @@
         <RecoveryCode />
       {:else if $route.name === 'profile'}
         <Profile />
-      {:else if $route.name === 'settings'}
-        <Settings />
-      {:else if $route.name === 'about'}
-        <About />
       {:else if $route.name === 'new'}
         <Editor />
       {:else if $route.name === 'edit'}
@@ -106,9 +96,7 @@
   {#if userId && !$pendingRecoveryCode && !editing}
     <nav class="tabs" aria-label="Navigation">
       <a class={section === 'home' ? 'on' : ''} href="#/"><Icon name="recipes" /><span>{$tr('recipes')}</span></a>
-      <a class={section === 'settings' ? 'on' : ''} href="#/settings"><Icon name="settings" /><span>{$tr('settings')}</span></a>
       <a class="plus" href="#/new" aria-label={$tr('newRecipe')}><Icon name="plus" size={26} /></a>
-      <a class={section === 'about' ? 'on' : ''} href="#/about"><Icon name="info" /><span>{$tr('about')}</span></a>
       <a class={section === 'profile' ? 'on' : ''} href="#/profile"><Icon name="user" /><span>{$tr('profile')}</span></a>
     </nav>
   {/if}
@@ -221,10 +209,10 @@
     bottom: max(0.8rem, env(safe-area-inset-bottom));
     z-index: 5;
     display: grid;
-    grid-template-columns: 1fr 1fr auto 1fr 1fr;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: 0.2rem;
-    padding: 0.45rem 0.5rem;
+    gap: 0.5rem;
+    padding: 0.45rem 0.8rem;
     border-radius: 26px;
     background: color-mix(in srgb, var(--paper) 82%, transparent);
     border: 1px solid var(--line);

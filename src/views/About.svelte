@@ -10,7 +10,7 @@
   <div class="brand">
     <span class="mark"><Logo size={44} stroke={1.6} /></span>
     <div>
-      <h1>{$tr('appName')}</h1>
+      <strong>{$tr('appName')}</strong>
       <small>{$tr('version')} {__APP_VERSION__}</small>
     </div>
   </div>
@@ -42,8 +42,7 @@
   .page {
     display: grid;
     gap: 1.6rem;
-    max-width: 620px;
-    padding-bottom: 2rem;
+    padding-bottom: 0.5rem;
   }
   .brand {
     display: flex;
@@ -59,9 +58,10 @@
     background: var(--tomato);
     color: var(--snow);
   }
-  h1 {
-    margin: 0;
-    font-size: 1.8rem;
+  strong {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 1.6rem;
   }
   small {
     color: var(--muted);

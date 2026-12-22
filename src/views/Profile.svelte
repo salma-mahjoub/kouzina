@@ -8,8 +8,12 @@
     signOut,
     usernameFromEmail,
   } from '../lib/auth'
+  import About from './About.svelte'
+  import Segmented from '../components/Segmented.svelte'
+  import Sheet from '../components/Sheet.svelte'
   import { ask } from '../lib/dialog'
-  import { tr } from '../lib/i18n'
+  import { lang, tr, type Lang } from '../lib/i18n'
+  import { theme, type ThemePref } from '../lib/theme'
 
   const username = $derived(usernameFromEmail($session?.user.email))
 
@@ -25,6 +29,21 @@
   let passDone = $state(false)
 
   let busy = $state(false)
+
+  let language = $state<Lang>('fr')
+  let appearance = $state<ThemePref>('system')
+  let aboutOpen = $state(false)
+
+  $effect(() => {
+    language = $lang
+    appearance = $theme
+  })
+  $effect(() => {
+    if (language !== $lang) lang.set(language)
+  })
+  $effect(() => {
+    if (appearance !== $theme) theme.set(appearance)
+  })
 
   function errorKey(e: unknown, fallback = 'genericError'): string {
     const text = e instanceof Error ? e.message : ''
@@ -90,6 +109,29 @@
     </div>
   </div>
 
+  <section>
+    <h2>{$tr('preferences')}</h2>
+    <p class="label">{$tr('language')}</p>
+    <Segmented
+      bind:value={language}
+      label={$tr('language')}
+      options={[
+        { value: 'fr', label: 'Français' },
+        { value: 'en', label: 'English' },
+      ]}
+    />
+    <p class="label">{$tr('appearance')}</p>
+    <Segmented
+      bind:value={appearance}
+      label={$tr('appearance')}
+      options={[
+        { value: 'system', label: $tr('themeSystem') },
+        { value: 'light', label: $tr('themeLight') },
+        { value: 'dark', label: $tr('themeDark') },
+      ]}
+    />
+  </section>
+
   <form onsubmit={renameSubmit}>
     <h2>{$tr('usernameTitle')}</h2>
     <label class="field">{$tr('newUsername')}
@@ -125,8 +167,16 @@
     <button class="btn ghost" onclick={regenerate}>{$tr('regenerate')}</button>
   </section>
 
+  <button class="row" onclick={() => (aboutOpen = true)}>
+    {$tr('about')} <span>›</span>
+  </button>
+
   <button class="btn ghost out" onclick={signOut}>{$tr('signOut')}</button>
 </div>
+
+<Sheet bind:open={aboutOpen} title={$tr('about')}>
+  <About />
+</Sheet>
 
 <style>
   .profile {
@@ -167,6 +217,27 @@
   h2 {
     margin: 0;
     font-size: 1.2rem;
+  }
+  .label {
+    margin: 0.3rem 0 -0.4rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font-size: 1rem;
+    text-align: left;
+  }
+  .row span {
+    color: var(--muted);
+    font-size: 1.3rem;
   }
   .help {
     margin: 0;

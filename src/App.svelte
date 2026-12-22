@@ -49,24 +49,23 @@
 <div class={collapsed ? 'shell collapsed' : 'shell'}>
   {#if userId && !$pendingRecoveryCode}
     <aside class="side">
-      <div class="head">
-        <a class="brand" href="#/"><Logo size={30} stroke={1.7} /><span>{$tr('appName')}</span></a>
-        <button
-          class="toggle"
-          onclick={() => (collapsed = !collapsed)}
-          aria-label={collapsed ? $tr('expandMenu') : $tr('collapseMenu')}
-          aria-expanded={!collapsed}
-          title={collapsed ? $tr('expandMenu') : $tr('collapseMenu')}
-        >
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M15 5l-7 7 7 7" />
-          </svg>
-        </button>
-      </div>
+      <a class="brand" href="#/"><Logo size={30} stroke={1.7} /><span>{$tr('appName')}</span></a>
       <a class="new" href="#/new" title={$tr('newRecipe')}><Icon name="plus" size={18} /> <span class="lbl">{$tr('newRecipe')}</span></a>
       <nav>
         <a class={section === 'home' ? 'on' : ''} href="#/" title={$tr('myRecipes')}><Icon name="recipes" size={20} /> <span class="lbl">{$tr('myRecipes')}</span></a>
       </nav>
+      <button
+        class="toggle"
+        onclick={() => (collapsed = !collapsed)}
+        aria-label={collapsed ? $tr('expandMenu') : $tr('collapseMenu')}
+        aria-expanded={!collapsed}
+        title={collapsed ? $tr('expandMenu') : $tr('collapseMenu')}
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+        <span class="lbl">{$tr('collapse')}</span>
+      </button>
       <a class={name === 'profile' ? 'me on' : 'me'} href="#/profile" title={$tr('profile')}>
         <span class="avatar">{username.slice(0, 1).toUpperCase()}</span>
         <span class="who">{username}</span>
@@ -276,37 +275,34 @@
     .shell.collapsed {
       grid-template-columns: 76px minmax(0, 1fr);
     }
-    .head {
+    .toggle {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-    .toggle {
-      flex: none;
-      width: 2rem;
-      height: 2rem;
+      gap: 0.7rem;
+      padding: 0.65rem 0.8rem;
       border: 0;
-      border-radius: 50%;
+      border-radius: 12px;
       background: transparent;
       color: var(--muted);
-      display: grid;
-      place-items: center;
-      transition: background 0.2s, transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+      font: inherit;
+      transition: background 0.2s, color 0.2s;
     }
     .toggle:hover {
       background: var(--cream);
       color: var(--ink);
     }
+    .toggle svg {
+      transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+    }
     .collapsed .toggle {
+      justify-content: center;
+      padding-inline: 0;
+    }
+    .collapsed .toggle svg {
       transform: rotate(180deg);
     }
     .collapsed .side {
       padding-inline: 0.7rem;
-    }
-    .collapsed .head {
-      flex-direction: column;
-      gap: 0.8rem;
     }
     .collapsed .brand span,
     .collapsed .lbl,

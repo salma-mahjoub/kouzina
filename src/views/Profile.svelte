@@ -38,7 +38,6 @@
   let newName = $state('')
   let namePassword = $state('')
   let nameError = $state('')
-  let nameDone = $state(false)
 
   let oldPassword = $state('')
   let newPassword = $state('')
@@ -57,12 +56,11 @@
   async function renameSubmit(event: SubmitEvent) {
     event.preventDefault()
     nameError = ''
-    nameDone = false
     busy = true
     try {
       await changeUsername(username, newName, namePassword)
-      nameDone = true
       newName = namePassword = ''
+      nameOpen = false
     } catch (e) {
       nameError = errorKey(e)
     } finally {
@@ -171,7 +169,6 @@
       <input type="password" bind:value={namePassword} autocomplete="current-password" required />
     </label>
     {#if nameError}<p class="error" role="alert">{$tr(nameError)}</p>{/if}
-    {#if nameDone}<p class="ok" role="status">{$tr('usernameChanged')}</p>{/if}
     <button class="btn" disabled={busy}>{$tr('save')}</button>
   </form>
 </Sheet>

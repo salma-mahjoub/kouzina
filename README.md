@@ -1,5 +1,9 @@
 # Kouzina
 
+[![CI](https://github.com/salma-mahjoub/kouzina/actions/workflows/ci.yml/badge.svg)](https://github.com/salma-mahjoub/kouzina/actions/workflows/ci.yml)
+![Version](https://img.shields.io/badge/version-1.0.0-b3342a)
+![License](https://img.shields.io/badge/license-MIT-lightgrey)
+
 A small, fast recipe keeper that works offline. Write a recipe on your phone or computer, save it, done.
 Recipes live in the cloud, not on your device, and sync automatically when the connection comes back.
 
@@ -14,6 +18,7 @@ Recipes live in the cloud, not on your device, and sync automatically when the c
 - **Portion scaling**: change the number of servings and quantities adjust.
 - **French and English**, with a system / light / dark theme.
 - **Forgotten password**: a one-time recovery code (no email service needed).
+- **Welcome flow**: pick a language, then a short three-page introduction on first launch.
 - **Responsive**: a sidebar layout on desktop, a bottom tab bar on mobile.
 
 ## Stack
@@ -46,6 +51,15 @@ Other commands: `npm test`, `npm run check`, `npm run build`.
 
 The name lives in [`app.config.json`](app.config.json). Change it there: the page title, splash screen, install
 name and every screen update on the next build.
+
+## Project layout
+
+```
+src/lib/        offline store, sync outbox, auth, parsing, i18n (unit tested)
+src/views/      screens: home, recipe, editor, cooking mode, profile, onboarding, login
+src/components/ shared UI pieces
+supabase/       SQL to run once in your Supabase project
+```
 
 ## Notes
 

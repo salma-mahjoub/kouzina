@@ -18,4 +18,5 @@ First release.
 - Cooking mode with swipe navigation, floating kitchen illustrations, a tick-off ingredient sheet, screen wake lock, and a landscape layout on phones.
 - Profile with username and password changes, recovery code regeneration, language (French, English) and theme (system, light, dark).
 - Installable PWA with an animated splash screen.
+- First-launch welcome flow: language choice, then a short three-page introduction.
 - Responsive layouts: sidebar (collapsible) on desktop, floating tab bar on mobile.

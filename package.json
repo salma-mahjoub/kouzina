@@ -1,5 +1,5 @@
 {
-  "name": "recipes-app",
+  "name": "kouzina",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -25,5 +25,6 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
     "idb": "^8.0.4"
-  }
+  },
+  "description": "Offline-first recipe keeper (PWA) with cloud sync"
 }

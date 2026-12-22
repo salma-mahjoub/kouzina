@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { session, signOut } from './lib/auth'
   import { lang, tr } from './lib/i18n'
+  import Login from './views/Login.svelte'
 </script>
 
 <main>
@@ -11,6 +13,13 @@
     </div>
   </header>
   <p class="tagline">{$tr('tagline')}</p>
+  {#if $session === undefined}
+    <p>{$tr('loading')}</p>
+  {:else if $session === null}
+    <Login />
+  {:else}
+    <button class="out" onclick={signOut}>{$tr('signOut')}</button>
+  {/if}
 </main>
 
 <style>

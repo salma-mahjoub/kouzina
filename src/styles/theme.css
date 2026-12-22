@@ -9,6 +9,41 @@
   --font-serif: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --radius: 14px;
+  --snow: #faf5ec;
+  --ink-soft: #4a3b36;
+  --ph-a: #f3e3d0;
+  --ph-b: #ecd2c4;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --cream: #171110;
+  --paper: #211917;
+  --tomato: #d9443b;
+  --tomato-dark: #f0766c;
+  --ink: #f3e9df;
+  --ink-soft: #d4c6bb;
+  --muted: #a8968b;
+  --line: #3a2d29;
+  --ph-a: #3a2a24;
+  --ph-b: #2c201c;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --cream: #171110;
+    --paper: #211917;
+    --tomato: #d9443b;
+    --tomato-dark: #f0766c;
+    --ink: #f3e9df;
+    --ink-soft: #d4c6bb;
+    --muted: #a8968b;
+    --line: #3a2d29;
+    --ph-a: #3a2a24;
+    --ph-b: #2c201c;
+    color-scheme: dark;
+  }
 }
 
 *,
@@ -49,7 +84,7 @@ button {
   font-weight: 600;
 }
 .btn:hover {
-  background: var(--tomato-dark);
+  filter: brightness(0.92);
 }
 .btn:disabled {
   opacity: 0.6;

@@ -55,7 +55,7 @@
     inset: 0;
     overflow: hidden;
     pointer-events: none;
-    color: var(--cream);
+    color: var(--snow);
   }
   .pos {
     position: absolute;

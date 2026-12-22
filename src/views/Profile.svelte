@@ -56,6 +56,11 @@
     </div>
   </div>
 
+  <nav class="links">
+    <a href="#/settings">{$tr('settings')} <span>›</span></a>
+    <a href="#/about">{$tr('about')} <span>›</span></a>
+  </nav>
+
   <form onsubmit={submit}>
     <h2>{$tr('changePassword')}</h2>
     <label class="field">{$tr('oldPassword')}
@@ -126,6 +131,26 @@
     margin: 0.3rem 0 0.8rem;
     color: var(--muted);
     font-size: 0.9rem;
+  }
+  .links {
+    display: grid;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+    overflow: hidden;
+  }
+  .links a {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.9rem 1rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .links a + a {
+    border-top: 1px solid var(--line);
+  }
+  .links span {
+    color: var(--muted);
   }
   .error {
     margin: 0;

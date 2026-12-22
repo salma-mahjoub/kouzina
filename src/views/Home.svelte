@@ -19,6 +19,7 @@
 </script>
 
 <div class="stack">
+  <h1 class="title">{$tr('myRecipes')}</h1>
   <input class="search" type="search" bind:value={query} placeholder={$tr('search')} aria-label={$tr('search')} />
   <CategoryChips bind:selected={category} />
 
@@ -36,13 +37,12 @@
   {/if}
 </div>
 
-<a class="btn fab" href="#/new">+ {$tr('newRecipe')}</a>
 
 <style>
   .stack {
     display: grid;
     gap: 1rem;
-    padding-bottom: 5rem;
+    padding-bottom: 1rem;
   }
   .search {
     font: inherit;
@@ -69,12 +69,21 @@
     color: var(--ink);
     margin-bottom: 0.3rem;
   }
-  .fab {
-    position: fixed;
-    right: 1.25rem;
-    bottom: 1.25rem;
-    text-decoration: none;
-    box-shadow: 0 6px 18px rgb(179 38 30 / 0.35);
-    padding: 0.9rem 1.3rem;
+  .title {
+    display: none;
+    margin: 0;
+    font-size: 2rem;
+  }
+  @media (min-width: 900px) {
+    .title {
+      display: block;
+    }
+    .list {
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+    .search {
+      max-width: 420px;
+    }
   }
 </style>

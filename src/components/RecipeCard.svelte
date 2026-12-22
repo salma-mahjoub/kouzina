@@ -16,7 +16,10 @@
   let moved = false
   let startX = 0
 
+  const desktop = () => matchMedia('(min-width: 900px)').matches
+
   function down(event: PointerEvent) {
+    if (desktop()) return
     startX = event.clientX - (open ? -REVEAL : 0)
     moved = false
     dragging = true
@@ -79,6 +82,7 @@
       </p>
     </div>
   </a>
+  <button class="trash" onclick={remove} aria-label={$tr('delete')}>{$tr('delete')}</button>
 </div>
 
 <style>
@@ -92,7 +96,7 @@
     inset: 0 0 0 auto;
     width: 112px;
     border: 0;
-    background: var(--tomato-dark);
+    background: #8c1c16;
     color: #fff;
     font-weight: 600;
     font-size: 0.9rem;
@@ -122,8 +126,59 @@
     flex: none;
     border-radius: 10px;
     overflow: hidden;
-    background: linear-gradient(135deg, #f3e3d0, #ecd2c4);
+    background: linear-gradient(135deg, var(--ph-a), var(--ph-b));
     pointer-events: none;
+  }
+  .trash {
+    display: none;
+  }
+  @media (min-width: 900px) {
+    .delete {
+      display: none;
+    }
+    .swipe {
+      overflow: visible;
+    }
+    .card {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 0.6rem 0.6rem 0.9rem;
+      height: 100%;
+      transition:
+        transform 0.35s cubic-bezier(0.32, 0.72, 0, 1),
+        box-shadow 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px rgb(0 0 0 / 0.1);
+    }
+    .thumb {
+      width: 100%;
+      height: 150px;
+      border-radius: 12px;
+    }
+    .text {
+      padding: 0 0.3rem;
+    }
+    .trash {
+      display: block;
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      border: 0;
+      border-radius: 999px;
+      padding: 0.3rem 0.8rem;
+      background: rgb(20 10 8 / 0.65);
+      color: #fff;
+      font-size: 0.8rem;
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .swipe:hover .trash,
+    .trash:focus-visible {
+      opacity: 1;
+    }
   }
   h3 {
     margin: 0;

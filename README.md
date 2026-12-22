@@ -12,7 +12,9 @@ Recipes live in the cloud, not on your device, and sync automatically when the c
 - **Paste to import**: paste text from ChatGPT, Instagram or TikTok and it is sorted into ingredients and steps.
 - **Cooking mode**: large text, one step at a time, screen stays awake.
 - **Portion scaling**: change the number of servings and quantities adjust.
-- **French and English**.
+- **French and English**, with a system / light / dark theme.
+- **Forgotten password**: a one-time recovery code (no email service needed).
+- **Responsive**: a sidebar layout on desktop, a bottom tab bar on mobile.
 
 ## Stack
 
@@ -28,7 +30,7 @@ holds text and small thumbnails.
 ## Run it yourself
 
 1. Create a free [Supabase](https://supabase.com) project.
-2. Run [`supabase/schema.sql`](supabase/schema.sql) in the SQL editor.
+2. Run [`supabase/schema.sql`](supabase/schema.sql), then [`supabase/recovery.sql`](supabase/recovery.sql), in the SQL editor.
 3. In Authentication, Providers, Email: turn off **Confirm email**.
 4. Copy `.env.example` to `.env.local` and fill in the project URL and the public (anon / publishable) key.
 5. Install and start:
@@ -43,4 +45,5 @@ Other commands: `npm test`, `npm run check`, `npm run build`.
 ## Notes
 
 Usernames are mapped to an internal address (`<username>@recipes.invalid`) for Supabase Auth, so there is no
-password recovery by email: keep your password safe.
+email recovery. Instead each account gets a recovery code at sign-up (shown once, stored only as a bcrypt hash).
+A wrong code is limited to 5 tries per 15 minutes.

@@ -180,7 +180,7 @@
     flex-direction: column;
     padding: max(1rem, env(safe-area-inset-top)) 1.25rem max(1rem, env(safe-area-inset-bottom));
     background: #1c1412;
-    color: var(--cream);
+    color: var(--snow);
     overflow: hidden;
     user-select: none;
     -webkit-user-select: none;
@@ -197,6 +197,12 @@
     background: radial-gradient(circle, rgb(179 38 30 / 0.55), transparent 65%);
     pointer-events: none;
   }
+  header,
+  .stage,
+  footer {
+    width: min(100%, 780px);
+    align-self: center;
+  }
   header {
     position: relative;
     display: flex;
@@ -205,7 +211,7 @@
   }
   .glass {
     border: 0;
-    color: var(--cream);
+    color: var(--snow);
     background: rgb(250 245 236 / 0.12);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
@@ -250,7 +256,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: var(--cream);
+    background: var(--snow);
     transform: scaleX(0);
     transform-origin: left;
     transition: transform 0.6s var(--spring);
@@ -383,7 +389,7 @@
     width: 2.6rem;
     height: 5px;
     border-radius: 3px;
-    background: #cdbfae;
+    background: var(--line);
   }
   .sheet h2 {
     margin: 0 0 0.4rem;

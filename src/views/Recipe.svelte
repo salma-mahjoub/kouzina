@@ -48,6 +48,7 @@
 
     <a class="btn cook" href={`#/cook/${id}?s=${current}`}>▶ {$tr('startCooking')}</a>
 
+    <div class="cols">
     {#if recipe.ingredients.length}
       <section class="card">
         <div class="head">
@@ -71,6 +72,7 @@
       </section>
     {/if}
 
+    <div class="main">
     {#if recipe.steps.length}
       <section>
         <h2>{$tr('steps')}</h2>
@@ -97,6 +99,8 @@
     {#if recipe.source_url}
       <a class="source" href={recipe.source_url} target="_blank" rel="noopener noreferrer">{$tr('openSource')} ↗</a>
     {/if}
+    </div>
+    </div>
 
     <div class="actions">
       <a class="btn ghost" href={`#/edit/${id}`}>{$tr('edit')}</a>
@@ -117,6 +121,33 @@
     color: var(--muted);
     text-decoration: none;
   }
+  .cols,
+  .main {
+    display: grid;
+    gap: 1.5rem;
+    align-content: start;
+  }
+  @media (min-width: 900px) {
+    .cols {
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 2.5rem;
+      align-items: start;
+    }
+    .card {
+      position: sticky;
+      top: 1.5rem;
+    }
+    .hero {
+      min-height: 280px;
+      padding: 2rem 2.4rem;
+    }
+    .hero.photo {
+      min-height: 380px;
+    }
+    .cook {
+      max-width: 340px;
+    }
+  }
 
   .hero {
     position: relative;
@@ -127,7 +158,7 @@
     align-items: flex-end;
     padding: 1.5rem;
     border-radius: 28px;
-    color: var(--cream);
+    color: var(--snow);
     background: linear-gradient(150deg, var(--tomato) 0%, #7d1712 100%);
   }
   .hero.photo {
@@ -199,11 +230,10 @@
   .cook {
     text-align: center;
     text-decoration: none;
-    background: var(--ink);
+    background: #1c1412;
+    color: var(--snow);
+    border: 1px solid var(--line);
     padding: 0.95rem;
-  }
-  .cook:hover {
-    background: #000;
   }
   .actions .ghost {
     flex: 1;
@@ -332,7 +362,7 @@
     border-left: 3px solid var(--tomato);
     background: var(--paper);
     border-radius: 0 14px 14px 0;
-    color: #4a3b36;
+    color: var(--ink-soft);
   }
   .source {
     color: var(--tomato);

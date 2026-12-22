@@ -107,10 +107,12 @@
 <div class="profile">
   <div class="who">
     <span class="avatar">{username.slice(0, 1).toUpperCase()}</span>
-    <div>
-      <small>{$tr('yourUsername')}</small>
+    <button class="name" onclick={() => (nameOpen = true)} aria-label={$tr('usernameTitle')}>
       <h1>{username}</h1>
-    </div>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3zM13.5 7.5l3 3" />
+      </svg>
+    </button>
   </div>
 
   <section>
@@ -139,9 +141,6 @@
   <section>
     <h2>{$tr('account')}</h2>
     <div class="list">
-      <button onclick={() => (nameOpen = true)}>
-        <span>{$tr('usernameTitle')}</span><span class="value">{username} <i>›</i></span>
-      </button>
       <button onclick={() => (passwordOpen = true)}>
         <span>{$tr('password')}</span><span class="value">••••••• <i>›</i></span>
       </button>
@@ -225,7 +224,22 @@
     font-family: var(--font-serif);
     font-size: 1.6rem;
   }
-  small {
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.2rem 0.4rem;
+    margin-left: -0.4rem;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink);
+    transition: background 0.2s;
+  }
+  .name:hover {
+    background: var(--cream);
+  }
+  .name svg {
     color: var(--muted);
   }
   h1 {

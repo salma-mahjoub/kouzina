@@ -69,6 +69,10 @@ Usernames are mapped to an internal address (`<username>@recipes.invalid`) for S
 email recovery. Instead each account gets a recovery code at sign-up (shown once, stored only as a bcrypt hash).
 A wrong code is limited to 5 tries per 15 minutes.
 
+## Roadmap
+
+Next up: hands-free voice commands in cooking mode and a recipe assistant. See [ROADMAP.md](ROADMAP.md).
+
 ## License
 
 [MIT](LICENSE)

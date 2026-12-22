@@ -36,7 +36,6 @@
   let aboutOpen = $state(false)
 
   let newName = $state('')
-  let namePassword = $state('')
   let nameError = $state('')
 
   let oldPassword = $state('')
@@ -58,8 +57,8 @@
     nameError = ''
     busy = true
     try {
-      await changeUsername(username, newName, namePassword)
-      newName = namePassword = ''
+      await changeUsername(newName)
+      newName = ''
       nameOpen = false
     } catch (e) {
       nameError = errorKey(e)
@@ -163,9 +162,6 @@
   <form onsubmit={renameSubmit}>
     <label class="field">{$tr('newUsername')}
       <input bind:value={newName} autocomplete="off" autocapitalize="none" spellcheck="false" required />
-    </label>
-    <label class="field">{$tr('currentPassword')}
-      <input type="password" bind:value={namePassword} autocomplete="current-password" required />
     </label>
     {#if nameError}<p class="error" role="alert">{$tr(nameError)}</p>{/if}
     <button class="btn" disabled={busy}>{$tr('save')}</button>

@@ -4,6 +4,8 @@
 ![Version](https://img.shields.io/badge/version-1.0.0-b3342a)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
+**Live demo: https://kouzina-uqie.vercel.app**
+
 A small, fast recipe keeper that works offline. Write a recipe on your phone or computer, save it, done.
 Recipes live in the cloud, not on your device, and sync automatically when the connection comes back.
 

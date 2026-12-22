@@ -23,8 +23,11 @@
     >
       <h2>{$dialog.title}</h2>
       {#if $dialog.message}<p>{$dialog.message}</p>{/if}
-      <div class="buttons">
-        <button class="cancel" onclick={() => answer(false)}>{$dialog.cancelLabel}</button>
+      {#if $dialog.items?.length}
+        <ul>{#each $dialog.items as item (item)}<li>{item}</li>{/each}</ul>
+      {/if}
+      <div class={$dialog.cancelLabel ? 'buttons' : 'buttons single'}>
+        {#if $dialog.cancelLabel}<button class="cancel" onclick={() => answer(false)}>{$dialog.cancelLabel}</button>{/if}
         <button class={$dialog.danger ? 'ok danger' : 'ok'} onclick={() => answer(true)}>{$dialog.confirmLabel}</button>
       </div>
     </div>
@@ -60,6 +63,26 @@
     margin: 0 0 1rem;
     color: var(--muted);
     font-size: 0.92rem;
+  }
+  ul {
+    margin: 0 0 0.4rem;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.5rem;
+    text-align: left;
+  }
+  li {
+    padding: 0.7rem 0.9rem;
+    border-radius: 12px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+  .buttons.single {
+    grid-template-columns: 1fr;
   }
   .buttons {
     display: grid;

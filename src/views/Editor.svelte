@@ -3,6 +3,7 @@
   import { tr } from '../lib/i18n'
   import { parseRecipeText } from '../lib/parse'
   import { compressPhoto } from '../lib/photo'
+  import { inform } from '../lib/dialog'
   import { go } from '../lib/route'
   import { validateRecipe } from '../lib/validate'
   import { allRecipes, categories, saveRecipe } from '../lib/store'
@@ -59,6 +60,11 @@
     const problems = validateRecipe({ title, ingredients, source })
     const first = (['title', 'ingredients', 'source'] as const).find((field) => problems[field])
     if (first) {
+      void inform({
+        title: $tr('missingTitle'),
+        items: (['title', 'ingredients', 'source'] as const).filter((f) => problems[f]).map((f) => $tr(problems[f]!)),
+        confirmLabel: $tr('gotIt'),
+      })
       const target = form?.querySelector<HTMLElement>(`[data-field="${first}"]`)
       target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       target?.querySelector<HTMLElement>('input')?.focus({ preventScroll: true })

@@ -4,12 +4,14 @@
   import Logo from './components/Logo.svelte'
   import { pendingRecoveryCode, session, usernameFromEmail } from './lib/auth'
   import { tr } from './lib/i18n'
+  import { onboarded } from './lib/onboarding'
   import { route } from './lib/route'
   import { pendingCount, startStore, status, stopStore } from './lib/store'
   import Cooking from './views/Cooking.svelte'
   import Editor from './views/Editor.svelte'
   import Home from './views/Home.svelte'
   import Login from './views/Login.svelte'
+  import Onboarding from './views/Onboarding.svelte'
   import Profile from './views/Profile.svelte'
   import Recipe from './views/Recipe.svelte'
   import RecoveryCode from './views/RecoveryCode.svelte'
@@ -61,7 +63,7 @@
   }}
 />
 
-<div class={collapsed ? 'shell collapsed' : 'shell'}>
+<div class={$session === null ? 'shell signed-out' : collapsed ? 'shell collapsed' : 'shell'}>
   {#if userId && !$pendingRecoveryCode}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
     <aside class="side" onclick={railClick} style:cursor={collapsed ? 'e-resize' : 'w-resize'}>
@@ -78,7 +80,7 @@
     </aside>
   {/if}
 
-  <main class={editing ? 'editing' : ''}>
+  <main class={$session === null ? 'bare' : editing ? 'editing' : ''}>
     {#if userId && !$pendingRecoveryCode}
       <header class="top">
         <a class="brand" href="#/"><Logo size={26} stroke={1.7} /><span>{$tr('appName')}</span></a>
@@ -90,12 +92,7 @@
       {#if $session === undefined}
         <p>{$tr('loading')}</p>
       {:else if $session === null}
-        <div class="welcome">
-          <span class="mark"><Logo size={46} stroke={1.5} /></span>
-          <h1>{$tr('appName')}</h1>
-          <p>{$tr('tagline')}</p>
-        </div>
-        <Login />
+        {#if $onboarded}<Login />{:else}<Onboarding />{/if}
       {:else if $pendingRecoveryCode}
         <RecoveryCode />
       {:else if $route.name === 'profile'}
@@ -174,31 +171,6 @@
     font-family: var(--font-serif);
     flex: none;
   }
-  .welcome {
-    text-align: center;
-    display: grid;
-    justify-items: center;
-    gap: 0.3rem;
-    margin-top: 1.5rem;
-  }
-  .welcome h1 {
-    margin: 0.4rem 0 0;
-    font-size: 2.2rem;
-    color: var(--tomato);
-  }
-  .welcome p {
-    margin: 0;
-    color: var(--muted);
-  }
-  .mark {
-    width: 4.6rem;
-    height: 4.6rem;
-    border-radius: 22px;
-    display: grid;
-    place-items: center;
-    background: var(--tomato);
-    color: var(--snow);
-  }
 
   /* ---------- mobile: top bar + bottom tab bar ---------- */
   .side {
@@ -209,6 +181,9 @@
   }
   main.editing {
     padding-bottom: 2rem;
+  }
+  main.bare {
+    padding: 0;
   }
   .top {
     position: sticky;
@@ -278,6 +253,9 @@
     }
     .shell.collapsed {
       grid-template-columns: 76px minmax(0, 1fr);
+    }
+    .shell.signed-out {
+      grid-template-columns: minmax(0, 1fr);
     }
     .collapsed .side {
       padding-inline: 0.7rem;
@@ -375,12 +353,15 @@
     main.editing {
       padding-bottom: 3rem;
     }
+    main.bare {
+      padding: 0;
+    }
+    main.bare .content {
+      max-width: none;
+    }
     .content {
       max-width: 1080px;
       margin-inline: auto;
-    }
-    .welcome {
-      margin-top: 4vh;
     }
   }
 </style>

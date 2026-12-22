@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resetPasswordWithCode, signIn, signUp } from '../lib/auth'
-  import { lang, tr } from '../lib/i18n'
+  import Logo from '../components/Logo.svelte'
+  import { tr } from '../lib/i18n'
   import { formatRecoveryCode } from '../lib/recovery'
 
   let mode = $state<'signIn' | 'signUp' | 'reset'>('signIn')
@@ -37,6 +38,13 @@
     }
   }
 </script>
+
+<div class="auth">
+  <aside class="brand">
+    <span class="mark"><Logo size={64} stroke={1.5} /></span>
+    <h1>{__APP_NAME__}</h1>
+    <p>{$tr('tagline')}</p>
+  </aside>
 
 <form onsubmit={submit}>
   <label>
@@ -85,18 +93,65 @@
       </button>
     </p>
   {/if}
-  <div class="langs" role="group" aria-label="Language">
-    <button type="button" class={$lang === 'fr' ? 'on' : ''} onclick={() => lang.set('fr')}>Français</button>
-    <button type="button" class={$lang === 'en' ? 'on' : ''} onclick={() => lang.set('en')}>English</button>
-  </div>
 </form>
+</div>
 
 <style>
+  .auth {
+    min-height: 100dvh;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 1.6rem;
+    padding: 2.5rem 1.2rem;
+    box-sizing: border-box;
+  }
+  .brand {
+    display: grid;
+    justify-items: center;
+    gap: 0.3rem;
+    text-align: center;
+    color: var(--tomato);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 2rem;
+  }
+  .brand p {
+    margin: 0;
+    color: var(--muted);
+  }
   form {
     display: grid;
     gap: 1rem;
-    max-width: 340px;
-    margin: 3rem auto 0;
+    width: min(100%, 360px);
+  }
+  @media (min-width: 900px) {
+    .auth {
+      grid-template-columns: 1fr 1fr;
+      align-content: stretch;
+      justify-items: stretch;
+      gap: 0;
+      padding: 0;
+    }
+    .brand {
+      align-content: center;
+      background: var(--tomato);
+      color: var(--snow);
+      padding: 3rem;
+    }
+    .brand h1 {
+      font-size: 3.2rem;
+    }
+    .brand p {
+      color: rgb(250 245 236 / 0.8);
+      font-size: 1.15rem;
+    }
+    form {
+      align-self: center;
+      justify-self: center;
+      width: min(100%, 380px);
+    }
   }
   label {
     display: grid;
@@ -138,22 +193,6 @@
     text-align: center;
     color: var(--muted);
     font-size: 0.9rem;
-  }
-  .langs {
-    display: flex;
-    justify-content: center;
-    gap: 0.4rem;
-  }
-  .langs button {
-    border: 0;
-    background: none;
-    color: var(--muted);
-    padding: 0.2rem 0.6rem;
-    border-radius: 999px;
-  }
-  .langs .on {
-    background: var(--tomato);
-    color: #fff;
   }
   .error {
     margin: 0;

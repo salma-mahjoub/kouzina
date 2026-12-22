@@ -72,6 +72,7 @@
     border-radius: 14px;
     padding: 0.8rem;
     font-weight: 600;
+    white-space: nowrap;
     background: var(--paper);
     color: var(--ink);
     border: 1px solid var(--line);

@@ -1,53 +1,87 @@
 <script lang="ts">
-  import { changePassword, createRecoveryCode, pendingRecoveryCode, session, signOut, usernameFromEmail } from '../lib/auth'
+  import {
+    changePassword,
+    changeUsername,
+    createRecoveryCode,
+    pendingRecoveryCode,
+    session,
+    signOut,
+    usernameFromEmail,
+  } from '../lib/auth'
   import { ask } from '../lib/dialog'
   import { tr } from '../lib/i18n'
 
   const username = $derived(usernameFromEmail($session?.user.email))
+
+  let newName = $state('')
+  let namePassword = $state('')
+  let nameError = $state('')
+  let nameDone = $state(false)
+
   let oldPassword = $state('')
   let newPassword = $state('')
   let confirm = $state('')
-  let error = $state('')
-  let done = $state(false)
+  let passError = $state('')
+  let passDone = $state(false)
+
   let busy = $state(false)
+
+  function errorKey(e: unknown, fallback = 'genericError'): string {
+    const text = e instanceof Error ? e.message : ''
+    return ['wrongOldPassword', 'usernameTaken', 'invalidUsername'].includes(text) ? text : fallback
+  }
+
+  async function renameSubmit(event: SubmitEvent) {
+    event.preventDefault()
+    nameError = ''
+    nameDone = false
+    busy = true
+    try {
+      await changeUsername(username, newName, namePassword)
+      nameDone = true
+      newName = namePassword = ''
+    } catch (e) {
+      nameError = errorKey(e)
+    } finally {
+      busy = false
+    }
+  }
+
+  async function passwordSubmit(event: SubmitEvent) {
+    event.preventDefault()
+    passError = ''
+    passDone = false
+    if (newPassword.length < 6) return void (passError = 'passwordTooShort')
+    if (newPassword !== confirm) return void (passError = 'passwordsDiffer')
+    busy = true
+    try {
+      await changePassword(username, oldPassword, newPassword)
+      passDone = true
+      oldPassword = newPassword = confirm = ''
+    } catch (e) {
+      passError = errorKey(e)
+    } finally {
+      busy = false
+    }
+  }
 
   async function regenerate() {
     const ok = await ask({
       title: $tr('regenerateTitle'),
       message: $tr('regenerateHint'),
-      confirmLabel: $tr('regenerate'),
+      confirmLabel: $tr('generate'),
       cancelLabel: $tr('cancel'),
     })
     if (!ok) return
     try {
       pendingRecoveryCode.set(await createRecoveryCode())
     } catch {
-      error = 'genericError'
-    }
-  }
-
-  async function submit(event: SubmitEvent) {
-    event.preventDefault()
-    error = ''
-    done = false
-    if (newPassword.length < 6) return void (error = 'passwordTooShort')
-    if (newPassword !== confirm) return void (error = 'passwordsDiffer')
-    busy = true
-    try {
-      await changePassword(username, oldPassword, newPassword)
-      done = true
-      oldPassword = newPassword = confirm = ''
-    } catch (e) {
-      error = e instanceof Error && e.message === 'wrongOldPassword' ? 'wrongOldPassword' : 'genericError'
-    } finally {
-      busy = false
+      passError = 'genericError'
     }
   }
 </script>
 
 <div class="profile">
-  <a class="back" href="#/">← {$tr('back')}</a>
-
   <div class="who">
     <span class="avatar">{username.slice(0, 1).toUpperCase()}</span>
     <div>
@@ -56,12 +90,20 @@
     </div>
   </div>
 
-  <nav class="links">
-    <a href="#/settings">{$tr('settings')} <span>›</span></a>
-    <a href="#/about">{$tr('about')} <span>›</span></a>
-  </nav>
+  <form onsubmit={renameSubmit}>
+    <h2>{$tr('usernameTitle')}</h2>
+    <label class="field">{$tr('newUsername')}
+      <input bind:value={newName} autocomplete="off" autocapitalize="none" spellcheck="false" required />
+    </label>
+    <label class="field">{$tr('currentPassword')}
+      <input type="password" bind:value={namePassword} autocomplete="current-password" required />
+    </label>
+    {#if nameError}<p class="error" role="alert">{$tr(nameError)}</p>{/if}
+    {#if nameDone}<p class="ok" role="status">{$tr('usernameChanged')}</p>{/if}
+    <button class="btn" disabled={busy}>{$tr('save')}</button>
+  </form>
 
-  <form onsubmit={submit}>
+  <form onsubmit={passwordSubmit}>
     <h2>{$tr('changePassword')}</h2>
     <label class="field">{$tr('oldPassword')}
       <input type="password" bind:value={oldPassword} autocomplete="current-password" required />
@@ -72,29 +114,25 @@
     <label class="field">{$tr('confirmPassword')}
       <input type="password" bind:value={confirm} autocomplete="new-password" required />
     </label>
-    {#if error}<p class="error" role="alert">{$tr(error)}</p>{/if}
-    {#if done}<p class="ok" role="status">{$tr('passwordChanged')}</p>{/if}
+    {#if passError}<p class="error" role="alert">{$tr(passError)}</p>{/if}
+    {#if passDone}<p class="ok" role="status">{$tr('passwordChanged')}</p>{/if}
     <button class="btn" disabled={busy}>{$tr('save')}</button>
   </form>
 
-  <section class="recovery">
+  <section>
     <h2>{$tr('codeLabel')}</h2>
-    <p>{$tr('recoveryHelp')}</p>
+    <p class="help">{$tr('recoveryHelp')}</p>
     <button class="btn ghost" onclick={regenerate}>{$tr('regenerate')}</button>
   </section>
 
-  <button class="btn ghost" onclick={signOut}>{$tr('signOut')}</button>
+  <button class="btn ghost out" onclick={signOut}>{$tr('signOut')}</button>
 </div>
 
 <style>
   .profile {
     display: grid;
-    gap: 1.5rem;
-    max-width: 420px;
-  }
-  .back {
-    color: var(--muted);
-    text-decoration: none;
+    gap: 1.8rem;
+    max-width: 440px;
   }
   .who {
     display: flex;
@@ -119,38 +157,21 @@
     margin: 0;
     font-size: 1.6rem;
   }
-  form {
+  form,
+  section {
     display: grid;
     gap: 0.9rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
   }
   h2 {
     margin: 0;
     font-size: 1.2rem;
   }
-  .recovery p {
-    margin: 0.3rem 0 0.8rem;
+  .help {
+    margin: 0;
     color: var(--muted);
     font-size: 0.9rem;
-  }
-  .links {
-    display: grid;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--paper);
-    overflow: hidden;
-  }
-  .links a {
-    display: flex;
-    justify-content: space-between;
-    padding: 0.9rem 1rem;
-    color: var(--ink);
-    text-decoration: none;
-  }
-  .links a + a {
-    border-top: 1px solid var(--line);
-  }
-  .links span {
-    color: var(--muted);
   }
   .error {
     margin: 0;
@@ -159,5 +180,8 @@
   .ok {
     margin: 0;
     color: #2e7d32;
+  }
+  .out {
+    color: var(--tomato-dark);
   }
 </style>

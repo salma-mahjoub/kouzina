@@ -21,7 +21,7 @@
   const name = $derived($route.name)
   const editing = $derived(name === 'new' || name === 'edit' || name === 'cook')
   const section = $derived(
-    name === 'profile' || name === 'settings' || name === 'about' ? 'profile' : name === 'new' ? 'new' : 'home',
+    name === 'profile' || name === 'settings' || name === 'about' ? name : name === 'new' ? 'new' : 'home',
   )
 
   $effect(() => {
@@ -106,7 +106,9 @@
   {#if userId && !$pendingRecoveryCode && !editing}
     <nav class="tabs" aria-label="Navigation">
       <a class={section === 'home' ? 'on' : ''} href="#/"><Icon name="recipes" /><span>{$tr('recipes')}</span></a>
+      <a class={section === 'settings' ? 'on' : ''} href="#/settings"><Icon name="settings" /><span>{$tr('settings')}</span></a>
       <a class="plus" href="#/new" aria-label={$tr('newRecipe')}><Icon name="plus" size={26} /></a>
+      <a class={section === 'about' ? 'on' : ''} href="#/about"><Icon name="info" /><span>{$tr('about')}</span></a>
       <a class={section === 'profile' ? 'on' : ''} href="#/profile"><Icon name="user" /><span>{$tr('profile')}</span></a>
     </nav>
   {/if}
@@ -219,10 +221,10 @@
     bottom: max(0.8rem, env(safe-area-inset-bottom));
     z-index: 5;
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: 1fr 1fr auto 1fr 1fr;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.45rem 0.8rem;
+    gap: 0.2rem;
+    padding: 0.45rem 0.5rem;
     border-radius: 26px;
     background: color-mix(in srgb, var(--paper) 82%, transparent);
     border: 1px solid var(--line);
@@ -237,7 +239,8 @@
     padding: 0.3rem;
     color: var(--muted);
     text-decoration: none;
-    font-size: 0.7rem;
+    font-size: 0.66rem;
+    white-space: nowrap;
     transition: color 0.2s;
   }
   .tabs a.on {

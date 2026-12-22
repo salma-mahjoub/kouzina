@@ -23,6 +23,11 @@
   let startX = 0
   let startY = 0
 
+  // On a phone held upright, the cooking screen is shown sideways (landscape). When the phone is
+  // actually turned, the media query flips and the normal landscape layout takes over.
+  const portraitPhone = typeof matchMedia !== 'undefined' ? matchMedia('(orientation: portrait) and (max-width: 700px)') : null
+  let rotated = $state(portraitPhone?.matches ?? false)
+
   const calm =
     typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
   const ms = (n: number) => (calm ? 0 : n)
@@ -43,12 +48,12 @@
 
   function onDown(event: PointerEvent) {
     dragging = true
-    startX = event.clientX
+    startX = rotated ? event.clientY : event.clientX
     dragX = 0
   }
   function onMove(event: PointerEvent) {
     if (!dragging) return
-    const dx = event.clientX - startX
+    const dx = (rotated ? event.clientY : event.clientX) - startX
     const atEdge = (dx > 0 && index === 0) || (dx < 0 && index >= total - 1)
     dragX = dx * (atEdge ? 0.25 : 0.7)
   }
@@ -60,9 +65,11 @@
     dragX = 0
   }
   function onWheel(event: WheelEvent) {
-    if (wheelLock || Math.abs(event.deltaX) < 30 || Math.abs(event.deltaX) < Math.abs(event.deltaY)) return
+    const along = rotated ? event.deltaY : event.deltaX
+    const across = rotated ? event.deltaX : event.deltaY
+    if (wheelLock || Math.abs(along) < 30 || Math.abs(along) < Math.abs(across)) return
     wheelLock = true
-    go_(event.deltaX > 0 ? 1 : -1)
+    go_(along > 0 ? 1 : -1)
     setTimeout(() => (wheelLock = false), 500)
   }
 
@@ -79,6 +86,8 @@
   }
 
   onMount(() => {
+    const onOrientation = () => (rotated = portraitPhone?.matches ?? false)
+    portraitPhone?.addEventListener('change', onOrientation)
     let release = () => {}
     keepAwake().then((r) => (release = r))
     const onKey = (e: KeyboardEvent) => {
@@ -89,13 +98,14 @@
     window.addEventListener('keydown', onKey)
     return () => {
       release()
+      portraitPhone?.removeEventListener('change', onOrientation)
       window.removeEventListener('keydown', onKey)
     }
   })
 </script>
 
 {#if recipe}
-  <div class="cook" transition:fade={{ duration: ms(250) }}>
+  <div class={rotated ? 'cook rotated' : 'cook'} transition:fade={{ duration: ms(250) }}>
     <div class="glow" aria-hidden="true"></div>
     <Floaties step={index} shift={dragX} />
 
@@ -112,6 +122,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="stage"
+      style:touch-action={rotated ? 'none' : 'pan-y'}
       onpointerdown={onDown}
       onpointermove={onMove}
       onpointerup={onUp}
@@ -184,6 +195,17 @@
     overflow: hidden;
     user-select: none;
     -webkit-user-select: none;
+    container-type: size;
+    overscroll-behavior: contain;
+  }
+  .cook.rotated {
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 100dvh;
+    height: 100dvw;
+    transform-origin: top left;
+    transform: translateX(100dvw) rotate(90deg);
   }
   .glow {
     position: absolute;
@@ -269,7 +291,6 @@
     position: relative;
     flex: 1;
     margin: 1rem 0;
-    touch-action: pan-y;
   }
   .step {
     position: absolute;
@@ -293,7 +314,7 @@
     top: 50%;
     transform: translateY(-62%);
     font-family: var(--font-serif);
-    font-size: min(70vw, 420px);
+    font-size: min(60cqw, 90cqh, 420px);
     font-weight: 700;
     line-height: 1;
     color: rgb(250 245 236 / 0.05);
@@ -303,7 +324,7 @@
     position: relative;
     margin: 0;
     font-family: var(--font-serif);
-    font-size: clamp(1.7rem, 6.2vw, 2.7rem);
+    font-size: clamp(1.6rem, 5.2cqw, 2.9rem);
     line-height: 1.28;
     letter-spacing: -0.01em;
   }
@@ -368,7 +389,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    max-height: 72vh;
+    max-height: 78%;
     overflow: auto;
     padding: 0 1.4rem max(1.5rem, env(safe-area-inset-bottom));
     border-radius: 28px 28px 0 0;

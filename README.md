@@ -30,7 +30,7 @@ holds text and small thumbnails.
 ## Run it yourself
 
 1. Create a free [Supabase](https://supabase.com) project.
-2. Run [`supabase/schema.sql`](supabase/schema.sql), then [`supabase/recovery.sql`](supabase/recovery.sql), in the SQL editor.
+2. Run [`supabase/schema.sql`](supabase/schema.sql), then [`supabase/recovery.sql`](supabase/recovery.sql) and [`supabase/rename.sql`](supabase/rename.sql), in the SQL editor.
 3. In Authentication, Providers, Email: turn off **Confirm email**.
 4. Copy `.env.example` to `.env.local` and fill in the project URL and the public (anon / publishable) key.
 5. Install and start:

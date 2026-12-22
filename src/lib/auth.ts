@@ -63,3 +63,13 @@ export async function resetPasswordWithCode(username: string, code: string, newP
   pendingRecoveryCode.set(data)
   await signIn(username, newPassword)
 }
+
+/** Re-checks the password, then renames the account. Throws 'usernameTaken' or 'wrongOldPassword'. */
+export async function changeUsername(currentUsername: string, newUsername: string, password: string): Promise<void> {
+  const newEmail = toPseudoEmail(newUsername)
+  const { error: wrong } = await supabase.auth.signInWithPassword({ email: toPseudoEmail(currentUsername), password })
+  if (wrong) throw new Error('wrongOldPassword')
+  const { data, error } = await supabase.rpc('rename_user', { p_new_email: newEmail })
+  if (error || data !== true) throw new Error('usernameTaken')
+  await supabase.auth.refreshSession()
+}

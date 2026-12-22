@@ -19,7 +19,6 @@
 </script>
 
 <div class="page">
-  <a class="back" href="#/profile">← {$tr('back')}</a>
   <h1>{$tr('settings')}</h1>
 
   <section>
@@ -53,10 +52,6 @@
     display: grid;
     gap: 1.5rem;
     max-width: 460px;
-  }
-  .back {
-    color: var(--muted);
-    text-decoration: none;
   }
   h1 {
     margin: 0;

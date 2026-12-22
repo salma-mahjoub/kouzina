@@ -6,7 +6,6 @@
 </script>
 
 <div class="page">
-  <a class="back" href="#/profile">← {$tr('back')}</a>
 
   <div class="brand">
     <span class="mark"><Logo size={44} stroke={1.6} /></span>
@@ -45,10 +44,6 @@
     gap: 1.6rem;
     max-width: 620px;
     padding-bottom: 2rem;
-  }
-  .back {
-    color: var(--muted);
-    text-decoration: none;
   }
   .brand {
     display: flex;

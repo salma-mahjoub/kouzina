@@ -11,7 +11,7 @@ First release.
 ### Added
 - Offline-first recipe keeper: recipes are cached locally, queued while offline and synced to Supabase when the connection returns.
 - Username and password sign-in with no email, plus a one-time recovery code to reset a forgotten password.
-- Recipes with ingredients, steps, notes, source link and an optional compressed photo.
+- Recipes with ingredients, steps, notes, source link and an optional compressed photo. The form checks a title, at least one ingredient and a valid source link before saving (steps and notes stay optional).
 - Sweet and Savory categories, custom categories, search and category filter.
 - Paste import that sorts text from chatbots or social posts into ingredients and steps.
 - Portion scaling for ingredient quantities.

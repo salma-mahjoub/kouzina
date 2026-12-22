@@ -115,6 +115,9 @@ button {
   background: var(--paper);
   color: var(--ink);
 }
+.field input[aria-invalid='true'] {
+  border-color: var(--tomato);
+}
 .field input:focus,
 .field textarea:focus,
 .field select:focus {

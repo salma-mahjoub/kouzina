@@ -4,6 +4,7 @@
   import { parseRecipeText } from '../lib/parse'
   import { compressPhoto } from '../lib/photo'
   import { go } from '../lib/route'
+  import { validateRecipe } from '../lib/validate'
   import { allRecipes, categories, saveRecipe } from '../lib/store'
   import ListEditor from '../components/ListEditor.svelte'
   import Photo from '../components/Photo.svelte'
@@ -26,8 +27,12 @@
   let newPhoto = $state<Blob | null>(null)
   let previewUrl = $state<string | null>(null)
   let removePhoto = $state(false)
-  let error = $state('')
+  let attempted = $state(false)
   let busy = $state(false)
+  let form = $state<HTMLFormElement>()
+
+  // After the first save attempt the errors follow what the user types, and disappear as they fix them.
+  const errors = $derived(attempted ? validateRecipe({ title, ingredients, source }) : {})
 
   function importText() {
     const parsed = parseRecipeText(pasted)
@@ -50,8 +55,13 @@
 
   async function submit(event: SubmitEvent) {
     event.preventDefault()
-    if (!title.trim()) {
-      error = 'titleRequired'
+    attempted = true
+    const problems = validateRecipe({ title, ingredients, source })
+    const first = (['title', 'ingredients', 'source'] as const).find((field) => problems[field])
+    if (first) {
+      const target = form?.querySelector<HTMLElement>(`[data-field="${first}"]`)
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      target?.querySelector<HTMLElement>('input')?.focus({ preventScroll: true })
       return
     }
     busy = true
@@ -73,7 +83,7 @@
   const hasPhoto = $derived(!!previewUrl || (!!existing?.photo_path && !removePhoto))
 </script>
 
-<form onsubmit={submit}>
+<form bind:this={form} onsubmit={submit} novalidate>
   <a class="back" href={id ? `#/r/${id}` : '#/'}>← {$tr('back')}</a>
 
   {#if !existing}
@@ -87,7 +97,11 @@
     </details>
   {/if}
 
-  <label class="field">{$tr('title')}<input bind:value={title} required /></label>
+  <label class="field" data-field="title">
+    {$tr('title')}
+    <input bind:value={title} aria-invalid={!!errors.title} aria-describedby={errors.title ? 'err-title' : undefined} />
+    {#if errors.title}<span class="error" id="err-title" role="alert">{$tr(errors.title)}</span>{/if}
+  </label>
 
   <div class="row">
     <label class="field">
@@ -104,9 +118,10 @@
   </div>
 
   {#key version}
-    <div class="field">
+    <div class="field" data-field="ingredients">
       {$tr('ingredients')}
       <ListEditor bind:items={ingredients} placeholder={$tr('ingredientPlaceholder')} addLabel={$tr('addIngredient')} />
+      {#if errors.ingredients}<span class="error" role="alert">{$tr(errors.ingredients)}</span>{/if}
     </div>
     <div class="field">
       {$tr('steps')}
@@ -117,7 +132,11 @@
       <ListEditor bind:items={notes} placeholder={$tr('notePlaceholder')} addLabel={$tr('addNote')} />
     </div>
   {/key}
-  <label class="field">{$tr('source')}<input type="url" inputmode="url" bind:value={source} placeholder="https://" /></label>
+  <label class="field" data-field="source">
+    {$tr('source')}
+    <input inputmode="url" bind:value={source} placeholder="https://" aria-invalid={!!errors.source} />
+    {#if errors.source}<span class="error" role="alert">{$tr(errors.source)}</span>{/if}
+  </label>
 
   <div class="field">
     {$tr('photo')}
@@ -145,7 +164,6 @@
     </div>
   </div>
 
-  {#if error}<p class="error" role="alert">{$tr(error)}</p>{/if}
   <button class="btn" disabled={busy}>{$tr('save')}</button>
 </form>
 
@@ -204,7 +222,7 @@
     object-fit: cover;
   }
   .error {
-    margin: 0;
     color: var(--tomato-dark);
+    font-size: 0.9rem;
   }
 </style>

@@ -1,1 +1,46 @@
-# recipes-app
+# Recettes / Recipes
+
+A small, fast recipe keeper that works offline. Write a recipe on your phone or computer, save it, done.
+Recipes live in the cloud, not on your device, and sync automatically when the connection comes back.
+
+## Features
+
+- **Offline first**: create and edit recipes with no connection; changes are queued and synced later.
+- **Installable** on phone and desktop (PWA), no app store.
+- **Simple sign-in**: a username and a password, no email. Everyone only sees their own recipes.
+- **Recipes**: ingredients, steps, notes, source link, optional photo, categories (Sweet, Savory, or your own).
+- **Paste to import**: paste text from ChatGPT, Instagram or TikTok and it is sorted into ingredients and steps.
+- **Cooking mode**: large text, one step at a time, screen stays awake.
+- **Portion scaling**: change the number of servings and quantities adjust.
+- **French and English**.
+
+## Stack
+
+Svelte, Vite, TypeScript, Supabase (auth, Postgres, storage), `vite-plugin-pwa`, Vitest.
+
+## How offline sync works
+
+Every change is written to a local IndexedDB cache and added to an outbox. When the app is online it sends
+the outbox in order, then pulls the latest data. If the same recipe was edited in two places, the most recent
+`updated_at` wins. Photos are queued separately so a failed upload never blocks a recipe. The local cache only
+holds text and small thumbnails.
+
+## Run it yourself
+
+1. Create a free [Supabase](https://supabase.com) project.
+2. Run [`supabase/schema.sql`](supabase/schema.sql) in the SQL editor.
+3. In Authentication, Providers, Email: turn off **Confirm email**.
+4. Copy `.env.example` to `.env.local` and fill in the project URL and the public (anon / publishable) key.
+5. Install and start:
+
+```bash
+npm install
+npm run dev
+```
+
+Other commands: `npm test`, `npm run check`, `npm run build`.
+
+## Notes
+
+Usernames are mapped to an internal address (`<username>@recipes.invalid`) for Supabase Auth, so there is no
+password recovery by email: keep your password safe.

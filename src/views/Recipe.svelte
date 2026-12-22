@@ -1,6 +1,7 @@
 <script lang="ts">
   import Photo from '../components/Photo.svelte'
   import { categoryLabel } from '../lib/categories'
+  import { ask } from '../lib/dialog'
   import { tr } from '../lib/i18n'
   import { go } from '../lib/route'
   import { scaleLine } from '../lib/scale'
@@ -15,7 +16,14 @@
   const notes = $derived(recipe?.notes ? recipe.notes.split('\n').filter(Boolean) : [])
 
   async function remove() {
-    if (!confirm($tr('confirmDelete'))) return
+    const ok = await ask({
+      title: $tr('deleteRecipeTitle', { title: recipe?.title ?? '' }),
+      message: $tr('deleteRecipeHint'),
+      confirmLabel: $tr('delete'),
+      cancelLabel: $tr('cancel'),
+      danger: true,
+    })
+    if (!ok) return
     await deleteRecipe(id)
     go('#/')
   }
@@ -38,11 +46,7 @@
       </div>
     </header>
 
-    <div class="actions">
-      <a class="btn cook" href={`#/cook/${id}?s=${current}`}>▶ {$tr('startCooking')}</a>
-      <a class="btn ghost" href={`#/edit/${id}`}>{$tr('edit')}</a>
-      <button class="btn ghost" onclick={remove}>{$tr('delete')}</button>
-    </div>
+    <a class="btn cook" href={`#/cook/${id}?s=${current}`}>▶ {$tr('startCooking')}</a>
 
     {#if recipe.ingredients.length}
       <section class="card">
@@ -93,6 +97,11 @@
     {#if recipe.source_url}
       <a class="source" href={recipe.source_url} target="_blank" rel="noopener noreferrer">{$tr('openSource')} ↗</a>
     {/if}
+
+    <div class="actions">
+      <a class="btn ghost" href={`#/edit/${id}`}>{$tr('edit')}</a>
+      <button class="btn ghost danger" onclick={remove}>{$tr('delete')}</button>
+    </div>
   </article>
 {:else}
   <p><a href="#/">← {$tr('back')}</a></p>
@@ -177,14 +186,19 @@
   .actions {
     display: flex;
     gap: 0.5rem;
-    flex-wrap: wrap;
+    margin-top: 0.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
   }
   .actions a {
     text-decoration: none;
   }
+  .danger {
+    color: var(--tomato-dark);
+  }
   .cook {
-    flex: 1 1 100%;
     text-align: center;
+    text-decoration: none;
     background: var(--ink);
     padding: 0.95rem;
   }

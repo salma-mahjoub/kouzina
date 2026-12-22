@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { session, signOut } from './lib/auth'
+  import Dialog from './components/Dialog.svelte'
+  import { session, usernameFromEmail } from './lib/auth'
   import { lang, tr } from './lib/i18n'
   import { route } from './lib/route'
   import { pendingCount, startStore, status, stopStore } from './lib/store'
@@ -7,6 +8,7 @@
   import Editor from './views/Editor.svelte'
   import Home from './views/Home.svelte'
   import Login from './views/Login.svelte'
+  import Profile from './views/Profile.svelte'
   import Recipe from './views/Recipe.svelte'
 
   const userId = $derived($session?.user.id ?? null)
@@ -16,13 +18,16 @@
     else stopStore()
   })
 
+  const syncState = $derived(
+    $status === 'offline' || $status === 'error' ? $status : $status === 'syncing' || $pendingCount > 0 ? 'busy' : 'ok',
+  )
   const syncLabel = $derived(
     $status === 'offline'
       ? $tr('offline')
-      : $status === 'syncing'
-        ? $tr('syncing')
-        : $status === 'error'
-          ? $tr('syncError')
+      : $status === 'error'
+        ? $tr('syncError')
+        : $status === 'syncing'
+          ? $tr('syncing')
           : $pendingCount > 0
             ? $tr('pending', { n: $pendingCount })
             : $tr('synced'),
@@ -33,12 +38,16 @@
   <header>
     <a class="brand" href="#/"><h1>{$tr('appName')}</h1></a>
     <div class="tools">
-      {#if userId}<span class="sync" data-state={$status}>{syncLabel}</span>{/if}
+      {#if userId}<span class="sync" data-state={syncState} title={syncLabel} role="img" aria-label={syncLabel}></span>{/if}
       <div class="langs" role="group" aria-label="Language">
         <button class={$lang === 'fr' ? 'active' : ''} onclick={() => lang.set('fr')}>FR</button>
         <button class={$lang === 'en' ? 'active' : ''} onclick={() => lang.set('en')}>EN</button>
       </div>
-      {#if userId}<button class="out" onclick={signOut}>{$tr('signOut')}</button>{/if}
+      {#if userId}
+        <a class="avatar" href="#/profile" aria-label={$tr('profile')}>
+          {usernameFromEmail($session?.user.email).slice(0, 1).toUpperCase()}
+        </a>
+      {/if}
     </div>
   </header>
 
@@ -47,6 +56,8 @@
   {:else if $session === null}
     <p class="tagline">{$tr('tagline')}</p>
     <Login />
+  {:else if $route.name === 'profile'}
+    <Profile />
   {:else if $route.name === 'new'}
     <Editor />
   {:else if $route.name === 'edit'}
@@ -59,6 +70,7 @@
     <Home />
   {/if}
 </main>
+<Dialog />
 
 <style>
   main {
@@ -93,12 +105,25 @@
     justify-content: flex-end;
   }
   .sync {
-    font-size: 0.75rem;
-    color: var(--muted);
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: #3a9d5d;
+    transition: background 0.3s;
+  }
+  .sync[data-state='busy'] {
+    background: #e0a23a;
+    animation: pulse 1.2s ease-in-out infinite;
   }
   .sync[data-state='offline'],
   .sync[data-state='error'] {
-    color: var(--tomato);
+    background: var(--tomato);
+  }
+  @keyframes pulse {
+    50% {
+      transform: scale(1.5);
+      opacity: 0.6;
+    }
   }
   .langs {
     display: flex;
@@ -116,11 +141,16 @@
     background: var(--tomato);
     color: #fff;
   }
-  .out {
-    border: 0;
-    background: none;
-    color: var(--muted);
-    font-size: 0.8rem;
-    text-decoration: underline;
+  .avatar {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--cream);
+    display: grid;
+    place-items: center;
+    text-decoration: none;
+    font-family: var(--font-serif);
+    font-size: 1rem;
   }
 </style>

@@ -52,3 +52,11 @@ describe('Outbox', () => {
     expect((await box.pending()).map((o) => o.kind)).toEqual(['photo'])
   })
 })
+
+describe('Outbox category deletion', () => {
+  it('keeps category-delete operations in order', async () => {
+    const box2 = new Outbox(`del-${n++}`)
+    await box2.push({ kind: 'category-delete', id: 'c1' })
+    expect((await box2.pending()).map((o) => o.kind)).toEqual(['category-delete'])
+  })
+})

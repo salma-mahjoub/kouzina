@@ -3,6 +3,7 @@ import { readable } from 'svelte/store'
 export type Route =
   | { name: 'home' }
   | { name: 'new' }
+  | { name: 'profile' }
   | { name: 'recipe'; id: string }
   | { name: 'edit'; id: string }
   | { name: 'cook'; id: string; servings?: number }
@@ -11,6 +12,7 @@ export function parseRoute(hash: string): Route {
   const [path, query = ''] = hash.replace(/^#\/?/, '').split('?')
   const [head, id] = path.split('/')
   if (head === 'new') return { name: 'new' }
+  if (head === 'profile') return { name: 'profile' }
   if (id && head === 'r') return { name: 'recipe', id }
   if (id && head === 'edit') return { name: 'edit', id }
   if (id && head === 'cook') {

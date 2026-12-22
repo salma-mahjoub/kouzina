@@ -78,6 +78,9 @@ async function send(op: Op): Promise<void> {
   } else if (op.kind === 'category') {
     const { error } = await supabase.from('categories').upsert(op.category)
     if (error) throw error
+  } else if (op.kind === 'category-delete') {
+    const { error } = await supabase.from('categories').delete().eq('id', op.id)
+    if (error) throw error
   } else {
     const { error } = await supabase.storage.from('photos').upload(op.path, op.blob, {
       upsert: true,
@@ -116,6 +119,7 @@ export async function sync(): Promise<void> {
     const pendingCategories = new Map(pending.flatMap((o) => (o.kind === 'category' ? [[o.category.id, o.category] as const] : [])))
     const merged = new Map((remoteCategories.data as Category[]).map((c) => [c.id, c]))
     for (const [id, c] of pendingCategories) merged.set(id, c)
+    for (const o of pending) if (o.kind === 'category-delete') merged.delete(o.id)
     categories.set([...merged.values()])
 
     await persist()
@@ -183,6 +187,20 @@ export async function addCategory(name: string): Promise<string> {
   await outbox.push({ kind: 'category', category })
   void sync()
   return category.id
+}
+
+/** Deletes a custom category; its recipes become uncategorised. Default categories are kept. */
+export async function deleteCategory(id: string): Promise<void> {
+  const category = get(categories).find((c) => c.id === id)
+  if (!category || category.key) return
+  for (const r of get(allRecipes).filter((x) => x.category_id === id)) {
+    await commit({ ...r, category_id: null, updated_at: new Date().toISOString() })
+  }
+  categories.update((list) => list.filter((c) => c.id !== id))
+  await persist()
+  await outbox.push({ kind: 'category-delete', id })
+  pendingCount.set((await outbox.pending()).length)
+  void sync()
 }
 
 /** Returns an object URL for a recipe photo: cached thumbnail, or the full image when `full` and online. */

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { fade, fly } from 'svelte/transition'
+  import Floaties from '../components/Floaties.svelte'
   import { iosEase } from '../lib/ease'
   import { tr } from '../lib/i18n'
   import { go } from '../lib/route'
@@ -27,13 +28,16 @@
   const ms = (n: number) => (calm ? 0 : n)
 
   const last = $derived(index >= total - 1)
+  let swiped = $state(false)
+
+  let wheelLock = false
 
   function go_(delta: number) {
     const next = index + delta
-    if (next < 0) return
-    if (next >= total) return go(`#/r/${id}`)
+    if (next < 0 || next >= total) return
     direction = delta
     index = next
+    swiped = true
     navigator.vibrate?.(8)
   }
 
@@ -43,14 +47,23 @@
     dragX = 0
   }
   function onMove(event: PointerEvent) {
-    if (dragging) dragX = (event.clientX - startX) * 0.5
+    if (!dragging) return
+    const dx = event.clientX - startX
+    const atEdge = (dx > 0 && index === 0) || (dx < 0 && index >= total - 1)
+    dragX = dx * (atEdge ? 0.25 : 0.7)
   }
   function onUp() {
     if (!dragging) return
     dragging = false
-    if (dragX < -35) go_(1)
-    else if (dragX > 35) go_(-1)
+    if (dragX < -30) go_(1)
+    else if (dragX > 30) go_(-1)
     dragX = 0
+  }
+  function onWheel(event: WheelEvent) {
+    if (wheelLock || Math.abs(event.deltaX) < 30 || Math.abs(event.deltaX) < Math.abs(event.deltaY)) return
+    wheelLock = true
+    go_(event.deltaX > 0 ? 1 : -1)
+    setTimeout(() => (wheelLock = false), 500)
   }
 
   function sheetDown(event: PointerEvent) {
@@ -84,6 +97,7 @@
 {#if recipe}
   <div class="cook" transition:fade={{ duration: ms(250) }}>
     <div class="glow" aria-hidden="true"></div>
+    <Floaties step={index} shift={dragX} />
 
     <header>
       <button class="glass round" onclick={() => go(`#/r/${id}`)} aria-label={$tr('close')}>✕</button>
@@ -102,6 +116,7 @@
       onpointermove={onMove}
       onpointerup={onUp}
       onpointercancel={onUp}
+      onwheel={onWheel}
     >
       {#key index}
         <div
@@ -118,10 +133,13 @@
     </div>
 
     <footer>
-      <button class="glass round big" disabled={index === 0} onclick={() => go_(-1)} aria-label={$tr('previous')}>
-        ‹
-      </button>
-      <button class="next" onclick={() => go_(1)}>{last ? `✓ ${$tr('finish')}` : `${$tr('next')} ›`}</button>
+      {#if last}
+        <button class="done" onclick={() => go(`#/r/${id}`)} in:fly={{ y: 30, duration: ms(500), easing: iosEase }}>
+          ✓ {$tr('finish')}
+        </button>
+      {:else if !swiped}
+        <p class="hint" out:fade={{ duration: ms(300) }}><span class="arrow">‹</span> {$tr('swipeHint')} <span class="arrow r">›</span></p>
+      {/if}
     </footer>
 
     {#if sheet}
@@ -286,17 +304,38 @@
 
   footer {
     position: relative;
+    min-height: 3.6rem;
+    display: grid;
+    place-items: center;
+  }
+  .hint {
+    margin: 0;
     display: flex;
-    gap: 0.75rem;
+    align-items: center;
+    gap: 0.7rem;
+    color: rgb(250 245 236 / 0.55);
+    font-size: 0.9rem;
   }
-  .big {
-    width: 3.6rem;
-    height: 3.6rem;
-    font-size: 1.8rem;
-    line-height: 1;
+  .arrow {
+    display: inline-block;
+    font-size: 1.4rem;
+    animation: nudge 1.6s var(--spring) infinite;
   }
-  .next {
-    flex: 1;
+  .arrow.r {
+    animation-name: nudge-r;
+  }
+  @keyframes nudge {
+    50% {
+      transform: translateX(-6px);
+    }
+  }
+  @keyframes nudge-r {
+    50% {
+      transform: translateX(6px);
+    }
+  }
+  .done {
+    width: 100%;
     border: 0;
     border-radius: 999px;
     padding: 1rem;
@@ -305,13 +344,10 @@
     font-size: 1.1rem;
     font-weight: 600;
     box-shadow: 0 10px 30px rgb(179 38 30 / 0.45);
-    transition:
-      transform 0.25s var(--spring),
-      box-shadow 0.25s var(--spring);
+    transition: transform 0.25s var(--spring);
   }
-  .next:active {
+  .done:active {
     transform: scale(0.96);
-    box-shadow: 0 4px 12px rgb(179 38 30 / 0.4);
   }
 
   .backdrop {

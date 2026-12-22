@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toPseudoEmail } from './username'
+import { toPseudoEmail, usernameFromEmail } from './username'
 
 describe('toPseudoEmail', () => {
   it('lowercases and trims', () => {
@@ -15,5 +15,12 @@ describe('toPseudoEmail', () => {
   it('rejects names that are too short or too long', () => {
     expect(() => toPseudoEmail('ab')).toThrow()
     expect(() => toPseudoEmail('a'.repeat(31))).toThrow()
+  })
+})
+
+describe('usernameFromEmail', () => {
+  it('returns the part before the @', () => {
+    expect(usernameFromEmail('salma@recipes.invalid')).toBe('salma')
+    expect(usernameFromEmail(undefined)).toBe('')
   })
 })

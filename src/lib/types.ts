@@ -30,4 +30,5 @@ export type RecipeInput = Omit<Recipe, 'id' | 'updated_at' | 'deleted' | 'photo_
 export type Op =
   | { kind: 'recipe'; recipe: Recipe }
   | { kind: 'category'; category: Category }
+  | { kind: 'category-delete'; id: string }
   | { kind: 'photo'; recipeId: string; path: string; blob: Blob }

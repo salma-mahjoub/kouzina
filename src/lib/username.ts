@@ -7,3 +7,8 @@ export function toPseudoEmail(username: string): string {
   if (!VALID.test(name)) throw new Error('invalidUsername')
   return `${name}@${PSEUDO_DOMAIN}`
 }
+
+/** Reverse of `toPseudoEmail`: the username shown in the UI. */
+export function usernameFromEmail(email: string | undefined): string {
+  return (email ?? '').split('@')[0]
+}

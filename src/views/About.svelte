@@ -17,7 +17,7 @@
 
   <section>
     <h2>{$tr('aboutWhyTitle')}</h2>
-    <p>{$tr('aboutWhy')}</p>
+    <p>{$tr('aboutWhy', { name: __APP_NAME__ })}</p>
   </section>
 
   <section>

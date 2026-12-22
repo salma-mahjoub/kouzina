@@ -14,6 +14,11 @@
   import Recipe from './views/Recipe.svelte'
   import RecoveryCode from './views/RecoveryCode.svelte'
 
+  let collapsed = $state(typeof localStorage !== 'undefined' && localStorage.getItem('recipes.sidebar') === 'collapsed')
+  $effect(() => {
+    localStorage.setItem('recipes.sidebar', collapsed ? 'collapsed' : 'open')
+  })
+
   const userId = $derived($session?.user.id ?? null)
   const username = $derived(usernameFromEmail($session?.user.email))
   const name = $derived($route.name)
@@ -41,15 +46,28 @@
   )
 </script>
 
-<div class="shell">
+<div class={collapsed ? 'shell collapsed' : 'shell'}>
   {#if userId && !$pendingRecoveryCode}
     <aside class="side">
-      <a class="brand" href="#/"><Logo size={30} stroke={1.7} /><span>{$tr('appName')}</span></a>
-      <a class="new" href="#/new"><Icon name="plus" size={18} /> {$tr('newRecipe')}</a>
+      <div class="head">
+        <a class="brand" href="#/"><Logo size={30} stroke={1.7} /><span>{$tr('appName')}</span></a>
+        <button
+          class="toggle"
+          onclick={() => (collapsed = !collapsed)}
+          aria-label={collapsed ? $tr('expandMenu') : $tr('collapseMenu')}
+          aria-expanded={!collapsed}
+          title={collapsed ? $tr('expandMenu') : $tr('collapseMenu')}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+      </div>
+      <a class="new" href="#/new" title={$tr('newRecipe')}><Icon name="plus" size={18} /> <span class="lbl">{$tr('newRecipe')}</span></a>
       <nav>
-        <a class={section === 'home' ? 'on' : ''} href="#/"><Icon name="recipes" size={20} /> {$tr('myRecipes')}</a>
+        <a class={section === 'home' ? 'on' : ''} href="#/" title={$tr('myRecipes')}><Icon name="recipes" size={20} /> <span class="lbl">{$tr('myRecipes')}</span></a>
       </nav>
-      <a class={name === 'profile' ? 'me on' : 'me'} href="#/profile">
+      <a class={name === 'profile' ? 'me on' : 'me'} href="#/profile" title={$tr('profile')}>
         <span class="avatar">{username.slice(0, 1).toUpperCase()}</span>
         <span class="who">{username}</span>
         <span class="sync" data-state={syncState} title={syncLabel} role="img" aria-label={syncLabel}></span>
@@ -253,6 +271,60 @@
     .shell {
       display: grid;
       grid-template-columns: 260px minmax(0, 1fr);
+      transition: grid-template-columns 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .shell.collapsed {
+      grid-template-columns: 76px minmax(0, 1fr);
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .toggle {
+      flex: none;
+      width: 2rem;
+      height: 2rem;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      transition: background 0.2s, transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .toggle:hover {
+      background: var(--cream);
+      color: var(--ink);
+    }
+    .collapsed .toggle {
+      transform: rotate(180deg);
+    }
+    .collapsed .side {
+      padding-inline: 0.7rem;
+    }
+    .collapsed .head {
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+    .collapsed .brand span,
+    .collapsed .lbl,
+    .collapsed .who,
+    .collapsed .me .sync {
+      display: none;
+    }
+    .collapsed .new,
+    .collapsed .side nav a,
+    .collapsed .me {
+      justify-content: center;
+      padding-inline: 0;
+    }
+    .collapsed .side .brand {
+      padding: 0;
+    }
+    .side {
+      overflow: hidden;
     }
     .top,
     .tabs {
@@ -328,6 +400,7 @@
     }
     .content {
       max-width: 1080px;
+      margin-inline: auto;
     }
     .welcome {
       margin-top: 4vh;

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Segmented from '../components/Segmented.svelte'
+  import Sheet from '../components/Sheet.svelte'
   import {
     changePassword,
     changeUsername,
@@ -8,14 +10,30 @@
     signOut,
     usernameFromEmail,
   } from '../lib/auth'
-  import About from './About.svelte'
-  import Segmented from '../components/Segmented.svelte'
-  import Sheet from '../components/Sheet.svelte'
   import { ask } from '../lib/dialog'
   import { lang, tr, type Lang } from '../lib/i18n'
   import { theme, type ThemePref } from '../lib/theme'
+  import About from './About.svelte'
 
   const username = $derived(usernameFromEmail($session?.user.email))
+
+  let language = $state<Lang>('fr')
+  let appearance = $state<ThemePref>('system')
+  $effect(() => {
+    language = $lang
+    appearance = $theme
+  })
+  $effect(() => {
+    if (language !== $lang) lang.set(language)
+  })
+  $effect(() => {
+    if (appearance !== $theme) theme.set(appearance)
+  })
+
+  let nameOpen = $state(false)
+  let passwordOpen = $state(false)
+  let recoveryOpen = $state(false)
+  let aboutOpen = $state(false)
 
   let newName = $state('')
   let namePassword = $state('')
@@ -28,26 +46,12 @@
   let passError = $state('')
   let passDone = $state(false)
 
+  let recoveryError = $state('')
   let busy = $state(false)
 
-  let language = $state<Lang>('fr')
-  let appearance = $state<ThemePref>('system')
-  let aboutOpen = $state(false)
-
-  $effect(() => {
-    language = $lang
-    appearance = $theme
-  })
-  $effect(() => {
-    if (language !== $lang) lang.set(language)
-  })
-  $effect(() => {
-    if (appearance !== $theme) theme.set(appearance)
-  })
-
-  function errorKey(e: unknown, fallback = 'genericError'): string {
+  function errorKey(e: unknown): string {
     const text = e instanceof Error ? e.message : ''
-    return ['wrongOldPassword', 'usernameTaken', 'invalidUsername'].includes(text) ? text : fallback
+    return ['wrongOldPassword', 'usernameTaken', 'invalidUsername'].includes(text) ? text : 'genericError'
   }
 
   async function renameSubmit(event: SubmitEvent) {
@@ -85,6 +89,7 @@
   }
 
   async function regenerate() {
+    recoveryError = ''
     const ok = await ask({
       title: $tr('regenerateTitle'),
       message: $tr('regenerateHint'),
@@ -94,8 +99,9 @@
     if (!ok) return
     try {
       pendingRecoveryCode.set(await createRecoveryCode())
+      recoveryOpen = false
     } catch {
-      passError = 'genericError'
+      recoveryError = 'genericError'
     }
   }
 </script>
@@ -132,8 +138,32 @@
     />
   </section>
 
+  <section>
+    <h2>{$tr('account')}</h2>
+    <div class="list">
+      <button onclick={() => (nameOpen = true)}>
+        <span>{$tr('usernameTitle')}</span><span class="value">{username} <i>›</i></span>
+      </button>
+      <button onclick={() => (passwordOpen = true)}>
+        <span>{$tr('password')}</span><span class="value">••••••• <i>›</i></span>
+      </button>
+      <button onclick={() => (recoveryOpen = true)}>
+        <span>{$tr('codeLabel')}</span><span class="value"><i>›</i></span>
+      </button>
+    </div>
+  </section>
+
+  <div class="list">
+    <button onclick={() => (aboutOpen = true)}>
+      <span>{$tr('about')}</span><span class="value"><i>›</i></span>
+    </button>
+  </div>
+
+  <button class="btn ghost out" onclick={signOut}>{$tr('signOut')}</button>
+</div>
+
+<Sheet bind:open={nameOpen} title={$tr('usernameTitle')}>
   <form onsubmit={renameSubmit}>
-    <h2>{$tr('usernameTitle')}</h2>
     <label class="field">{$tr('newUsername')}
       <input bind:value={newName} autocomplete="off" autocapitalize="none" spellcheck="false" required />
     </label>
@@ -144,9 +174,10 @@
     {#if nameDone}<p class="ok" role="status">{$tr('usernameChanged')}</p>{/if}
     <button class="btn" disabled={busy}>{$tr('save')}</button>
   </form>
+</Sheet>
 
+<Sheet bind:open={passwordOpen} title={$tr('changePassword')}>
   <form onsubmit={passwordSubmit}>
-    <h2>{$tr('changePassword')}</h2>
     <label class="field">{$tr('oldPassword')}
       <input type="password" bind:value={oldPassword} autocomplete="current-password" required />
     </label>
@@ -160,19 +191,15 @@
     {#if passDone}<p class="ok" role="status">{$tr('passwordChanged')}</p>{/if}
     <button class="btn" disabled={busy}>{$tr('save')}</button>
   </form>
+</Sheet>
 
-  <section>
-    <h2>{$tr('codeLabel')}</h2>
+<Sheet bind:open={recoveryOpen} title={$tr('codeLabel')}>
+  <div class="form">
     <p class="help">{$tr('recoveryHelp')}</p>
-    <button class="btn ghost" onclick={regenerate}>{$tr('regenerate')}</button>
-  </section>
-
-  <button class="row" onclick={() => (aboutOpen = true)}>
-    {$tr('about')} <span>›</span>
-  </button>
-
-  <button class="btn ghost out" onclick={signOut}>{$tr('signOut')}</button>
-</div>
+    {#if recoveryError}<p class="error" role="alert">{$tr(recoveryError)}</p>{/if}
+    <button class="btn" onclick={regenerate}>{$tr('regenerate')}</button>
+  </div>
+</Sheet>
 
 <Sheet bind:open={aboutOpen} title={$tr('about')}>
   <About />
@@ -182,7 +209,8 @@
   .profile {
     display: grid;
     gap: 1.8rem;
-    max-width: 440px;
+    max-width: 520px;
+    margin-inline: auto;
   }
   .who {
     display: flex;
@@ -207,42 +235,63 @@
     margin: 0;
     font-size: 1.6rem;
   }
-  form,
   section {
     display: grid;
-    gap: 0.9rem;
-    padding-top: 1.4rem;
-    border-top: 1px solid var(--line);
+    gap: 0.8rem;
   }
   h2 {
     margin: 0;
-    font-size: 1.2rem;
+    font-size: 1.1rem;
   }
   .label {
-    margin: 0.3rem 0 -0.4rem;
+    margin: 0.2rem 0 -0.3rem;
     color: var(--muted);
     font-size: 0.85rem;
   }
-  .row {
+  .list {
+    display: grid;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+    overflow: hidden;
+  }
+  .list button {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 1rem 0 0;
+    gap: 1rem;
+    padding: 1rem 1.1rem;
     border: 0;
-    border-top: 1px solid var(--line);
     background: none;
     color: var(--ink);
     font-size: 1rem;
     text-align: left;
+    transition: background 0.2s;
   }
-  .row span {
+  .list button:hover {
+    background: var(--cream);
+  }
+  .list button + button {
+    border-top: 1px solid var(--line);
+  }
+  .value {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     color: var(--muted);
+  }
+  .value i {
+    font-style: normal;
     font-size: 1.3rem;
+  }
+  form,
+  .form {
+    display: grid;
+    gap: 0.9rem;
   }
   .help {
     margin: 0;
     color: var(--muted);
-    font-size: 0.9rem;
   }
   .error {
     margin: 0;

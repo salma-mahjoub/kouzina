@@ -154,6 +154,8 @@
     display: grid;
     gap: 1rem;
     padding-bottom: 2rem;
+    max-width: 720px;
+    margin-inline: auto;
   }
   .back {
     color: var(--muted);

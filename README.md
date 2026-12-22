@@ -42,6 +42,11 @@ npm run dev
 
 Other commands: `npm test`, `npm run check`, `npm run build`.
 
+## Renaming the app
+
+The name lives in [`app.config.json`](app.config.json). Change it there: the page title, splash screen, install
+name and every screen update on the next build.
+
 ## Notes
 
 Usernames are mapped to an internal address (`<username>@recipes.invalid`) for Supabase Auth, so there is no

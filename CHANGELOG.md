@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2027-01-01
+
+### Changed
+- Timers now live outside the cooking screen: they keep running when you leave it, open another recipe or close the app, and the bell rings wherever you are. A small pill shows the next timer to finish and takes you back to its step.
+- Several timers can run at once across different recipes (dough resting while you prepare the cream).
+- Cooking mode remembers your step for each recipe, and the recipe page offers "Resume" instead of "Cook".
+- Swiping to the next step works from anywhere on the screen, including over the timer buttons, so a timer can be skipped without answering it.
+
 ## [1.1.0] - 2027-01-01
 
 ### Added

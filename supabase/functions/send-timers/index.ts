@@ -33,6 +33,7 @@ Deno.serve(async (req) => {
   const { data: subs } = await db.from('push_subscriptions').select('user_id, endpoint, p256dh, auth').in('user_id', users)
 
   let sent = 0
+  const failures: { status?: number; message: string }[] = []
   const gone: { user_id: string; endpoint: string }[] = []
   await Promise.all(
     fresh.flatMap((alert) =>
@@ -49,6 +50,9 @@ Deno.serve(async (req) => {
           } catch (e) {
             // 404 / 410: the phone removed the subscription. Forget it.
             const status = (e as { statusCode?: number }).statusCode
+            const message = String((e as { body?: string }).body ?? (e as Error).message).slice(0, 200)
+            console.error('push failed', status, message)
+            failures.push({ status, message })
             if (status === 404 || status === 410) gone.push({ user_id: s.user_id, endpoint: s.endpoint })
           }
         }),
@@ -56,5 +60,5 @@ Deno.serve(async (req) => {
   )
   for (const g of gone) await db.from('push_subscriptions').delete().match(g)
 
-  return Response.json({ sent, removed: gone.length })
+  return Response.json({ sent, removed: gone.length, failures })
 })

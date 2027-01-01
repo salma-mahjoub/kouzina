@@ -1,3 +1,5 @@
+import { makeHeading } from './ingredients'
+
 export interface ParsedRecipe {
   title?: string
   ingredients: string[]
@@ -41,6 +43,16 @@ function headingOf(line: string): { section: Section; inline?: string } | undefi
   return found ? { section: found[0] } : undefined
 }
 
+/** A short line like "Pour la ganache :" or "**Pâte**" inside the ingredients list names a sub-recipe. */
+function subheading(line: string): string | undefined {
+  const text = line.replace(/\*\*|__/g, '').trim()
+  if (!text || text.length > 40 || /^(?:[-•*–·▪✔✅☐]|\d)/u.test(text)) return undefined
+  const bold = /^(?:\*\*|__)[^*_]+(?:\*\*|__)$/.test(line.trim())
+  const colon = text.match(/^(.+?)\s*[:：]$/)
+  const name = (colon ? colon[1] : bold ? text : '').replace(/^pour\s+(?:la|le|les|l['’])\s*/i, '').trim()
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : undefined
+}
+
 function cleanItem(line: string): string {
   return line
     .replace(/\*\*|__/g, '')
@@ -75,6 +87,8 @@ export function parseRecipeText(raw: string): ParsedRecipe {
       } else notes.push(cleanItem(line))
     } else if (current === 'notes') {
       notes.push(cleanItem(line))
+    } else if (current === 'ingredients' && subheading(line)) {
+      result.ingredients.push(makeHeading(subheading(line)!))
     } else {
       result[current].push(cleanItem(line))
     }

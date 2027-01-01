@@ -73,4 +73,15 @@ describe('parseRecipeText with chatbot formatting', () => {
     expect(r.ingredients).toEqual(['sucre'])
     expect(r.steps).toEqual(['mélanger'])
   })
+
+  it('turns a sub-recipe line inside the ingredients into a section title', () => {
+    const out = parseRecipeText('Gâteau\nIngrédients :\nPour la pâte :\n- 200 g de farine\n- 2 oeufs\n**Ganache**\n- 100 g de chocolat\nÉtapes :\n1. Mélanger.')
+    expect(out.ingredients).toEqual(['## Pâte', '200 g de farine', '2 oeufs', '## Ganache', '100 g de chocolat'])
+    expect(out.steps).toEqual(['Mélanger.'])
+  })
+
+  it('does not mistake a normal ingredient for a section title', () => {
+    const out = parseRecipeText('Ingrédients :\n- 200 g de farine :\n- sel\nÉtapes :\n1. Cuire.')
+    expect(out.ingredients.some((l) => l.startsWith('## '))).toBe(false)
+  })
 })

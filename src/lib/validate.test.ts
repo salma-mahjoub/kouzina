@@ -17,6 +17,10 @@ describe('validateRecipe', () => {
     expect(validateRecipe({ ...ok, ingredients: ['', '  '] })).toEqual({ ingredients: 'ingredientsRequired' })
   })
 
+  it('does not count a section title as an ingredient', () => {
+    expect(validateRecipe({ ...ok, ingredients: ['## Ganache'] })).toEqual({ ingredients: 'ingredientsRequired' })
+  })
+
   it('reports every problem at once', () => {
     expect(validateRecipe({ title: '', ingredients: [], source: '' })).toEqual({
       title: 'titleRequired',

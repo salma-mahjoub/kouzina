@@ -1,3 +1,5 @@
+import { countIngredients } from './ingredients'
+
 export interface RecipeDraft {
   title: string
   ingredients: string[]
@@ -19,7 +21,7 @@ function isWebLink(value: string): boolean {
 export function validateRecipe(draft: RecipeDraft): RecipeErrors {
   const errors: RecipeErrors = {}
   if (!draft.title.trim()) errors.title = 'titleRequired'
-  if (!draft.ingredients.some((line) => line.trim())) errors.ingredients = 'ingredientsRequired'
+  if (countIngredients(draft.ingredients) === 0) errors.ingredients = 'ingredientsRequired'
   const source = draft.source.trim()
   if (source && !isWebLink(source)) errors.source = 'sourceInvalid'
   return errors

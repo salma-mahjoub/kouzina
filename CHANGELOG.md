@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2027-01-01
+
+### Added
+- Timer notifications: a running timer wakes the phone with a notification when it ends, even with the app closed and the screen locked, on Android and on iPhone (installed app). Tapping the notification opens the recipe in cooking mode.
+- Optional server setup for it: `supabase/push.sql`, `supabase/push-cron.sql` and the `send-timers` function (see the README). Without it, timers ring in the app as before.
+
 ## [1.1.1] - 2027-01-01
 
 ### Changed

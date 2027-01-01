@@ -1,7 +1,7 @@
 # Kouzina
 
 [![CI](https://github.com/salma-mahjoub/kouzina/actions/workflows/ci.yml/badge.svg)](https://github.com/salma-mahjoub/kouzina/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.1.1-b3342a)
+![Version](https://img.shields.io/badge/version-1.2.0-b3342a)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **Live demo: https://kouzina-uqie.vercel.app**
@@ -18,6 +18,7 @@ Recipes live in the cloud, not on your device, and sync automatically when the c
 - **Paste to import**: paste text from ChatGPT, Instagram or TikTok and it is sorted into ingredients (with optional section titles) and steps.
 - **Easy editing**: drag ingredients and steps to reorder them.
 - **Cooking mode**: large text, one step at a time, screen stays awake, and a one-tap timer for steps that mention a duration.
+- **Timer notifications**: a running timer wakes the phone with a notification, even with the app closed and the screen locked (installed app, optional setup below).
 - **Portion scaling**: change the number of servings and quantities adjust.
 - **French and English**, with a system / light / dark theme.
 - **Forgotten password**: a one-time recovery code (no email service needed).
@@ -49,6 +50,26 @@ npm run dev
 ```
 
 Other commands: `npm test`, `npm run check`, `npm run build`.
+
+## Timer notifications (optional)
+
+Timers always ring inside the app. To also wake a locked phone, the server sends a push notification when a
+timer ends. One-time setup, in a terminal at the project root:
+
+1. Generate a VAPID key pair (`npx web-push generate-vapid-keys`) and a random `CRON_SECRET`.
+2. Run [`supabase/push.sql`](supabase/push.sql) in the SQL editor.
+3. Deploy the function and give it its secrets (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`):
+
+```bash
+supabase functions deploy send-timers --no-verify-jwt --project-ref <project-ref>
+supabase secrets set --env-file supabase/push-secrets.local --project-ref <project-ref>
+```
+
+4. Fill the two placeholders in [`supabase/push-cron.sql`](supabase/push-cron.sql) and run it (it calls the function every 30 seconds, only when a timer is due).
+5. Set `VITE_VAPID_PUBLIC_KEY` (the public key) next to the Supabase variables, locally and on your host.
+
+On iPhone the app must be added to the Home Screen (iOS 16.4 or later). Without this setup nothing breaks:
+timers simply ring in the app.
 
 ## Renaming the app
 

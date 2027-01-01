@@ -6,6 +6,7 @@
   import { prepareAlarm } from './lib/alarm'
   import { pendingRecoveryCode, session, usernameFromEmail } from './lib/auth'
   import { resetCooking, startTimerEngine } from './lib/cooking'
+  import { startPushSync } from './lib/push'
   import { tr } from './lib/i18n'
   import { onboarded } from './lib/onboarding'
   import { route } from './lib/route'
@@ -21,6 +22,8 @@
 
   // Timers keep counting on every screen, and ring wherever you are in the app.
   $effect(() => startTimerEngine())
+  // ...and wake the phone through a notification when the app is closed.
+  $effect(() => startPushSync())
   // Browsers only allow sound after a tap: unlock it on the first one, so a timer can ring later.
   $effect(() => {
     window.addEventListener('pointerdown', prepareAlarm, { once: true })

@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { writable } from 'svelte/store'
+import { forgetDevice } from './push'
 import { supabase } from './supabase'
 import { toPseudoEmail, usernameFromEmail } from './username'
 
@@ -31,6 +32,7 @@ export async function signUp(username: string, password: string): Promise<void> 
 }
 
 export async function signOut(): Promise<void> {
+  await forgetDevice()
   await supabase.auth.signOut()
 }
 

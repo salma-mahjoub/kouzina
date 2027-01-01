@@ -5,6 +5,7 @@
   import Icon from '../components/Icon.svelte'
   import TimerPicker from '../components/TimerPicker.svelte'
   import { prepareAlarm } from '../lib/alarm'
+  import { enablePush } from '../lib/push'
   import { activeTimers, clock, cookingSessions, extendTimer, forgetSession, launchTimer, rememberStep, resumeStep, stopTimer, toggleTimer } from '../lib/cooking'
   import { findDuration, formatClock, formatDuration, isCookingStep } from '../lib/duration'
   import { iosEase } from '../lib/ease'
@@ -64,6 +65,8 @@
   function begin(seconds: number) {
     if (!recipe) return
     prepareAlarm()
+    // First timer: ask to send notifications, so it can wake the phone when the app is closed.
+    void enablePush()
     launchTimer({ id, title: recipe.title }, index, seconds)
     picker = false
   }

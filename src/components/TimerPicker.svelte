@@ -42,8 +42,6 @@
       {#each quick as q (q)}
         <button class={q === minutes ? 'chip on' : 'chip'} onclick={() => set(q)}>{q}</button>
       {/each}
-      <!-- TEMPORARY, for testing notifications: remove with the commit that adds it. -->
-      <button class="chip" onclick={() => onstart(5)}>5 s</button>
     </div>
 
     <button class="go" onclick={() => onstart(minutes * 60)}><Icon name="timer" size={20} /> {$tr('timerStart')}</button>

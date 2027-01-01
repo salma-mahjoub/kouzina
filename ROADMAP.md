@@ -1,8 +1,8 @@
 # Roadmap
 
-Planned work after 1.0.0. Each version ships on its own and is listed in the [changelog](CHANGELOG.md) when released.
+Planned work after 1.1.0. Each version ships on its own and is listed in the [changelog](CHANGELOG.md) when released.
 
-## 1.1: Hands-free cooking mode
+## 1.2: Hands-free cooking mode
 
 Say "next", "suivant" or "passer" to move to the next step with dirty hands.
 
@@ -12,7 +12,7 @@ Say "next", "suivant" or "passer" to move to the next step with dirty hands.
 - Restarts listening automatically after the browser's silence timeout, as long as the button stays on.
 - Limits to document: needs a network connection on most browsers, and support inside an installed iOS app has to be tested on a real device. Touch gestures keep working in every case.
 
-## 1.2: Recipe assistant
+## 1.3: Recipe assistant
 
 A chat that answers only about the user's own recipes and about cooking questions tied to them.
 
@@ -31,6 +31,7 @@ Design notes:
 
 ## Later ideas
 
+- Pick the timer alarm sound (today a synthesised bell, see `src/lib/alarm.ts`).
 - Share a recipe with another account.
 - Shopping list built from selected recipes.
 - Import a recipe from a web page link.

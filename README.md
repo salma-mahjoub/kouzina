@@ -1,7 +1,7 @@
 # Kouzina
 
 [![CI](https://github.com/salma-mahjoub/kouzina/actions/workflows/ci.yml/badge.svg)](https://github.com/salma-mahjoub/kouzina/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.0.0-b3342a)
+![Version](https://img.shields.io/badge/version-1.1.0-b3342a)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **Live demo: https://kouzina-uqie.vercel.app**
@@ -15,8 +15,9 @@ Recipes live in the cloud, not on your device, and sync automatically when the c
 - **Installable** on phone and desktop (PWA), no app store.
 - **Simple sign-in**: a username and a password, no email. Everyone only sees their own recipes.
 - **Recipes**: ingredients, steps, notes, source link, optional photo, categories (Sweet, Savory, or your own).
-- **Paste to import**: paste text from ChatGPT, Instagram or TikTok and it is sorted into ingredients and steps.
-- **Cooking mode**: large text, one step at a time, screen stays awake.
+- **Paste to import**: paste text from ChatGPT, Instagram or TikTok and it is sorted into ingredients (with optional section titles) and steps.
+- **Easy editing**: drag ingredients and steps to reorder them.
+- **Cooking mode**: large text, one step at a time, screen stays awake, and a one-tap timer for steps that mention a duration.
 - **Portion scaling**: change the number of servings and quantities adjust.
 - **French and English**, with a system / light / dark theme.
 - **Forgotten password**: a one-time recovery code (no email service needed).

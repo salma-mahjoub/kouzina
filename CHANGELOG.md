@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2027-01-01
+
+### Added
+- Drag to reorder ingredients and steps (grip handle, or arrow keys while it is focused).
+- Optional section titles inside the ingredients (for example "Dough", "Ganache"), also detected when pasting a recipe.
+- Cooking mode timers: a step that mentions a duration offers a one-tap timer; cooking steps without one offer to set a time. Several timers can run at once, and a bell rings when one ends.
+- Themed artwork for recipes without a photo: sweet, savory and neutral drawings on a red background.
+
+### Changed
+- New recipe page: the paste box is the first thing on the page, followed by the photo, and the form is cleaner (no add buttons, a blank line is always ready at the end of each list).
+- A cross replaces the back button on the new and edit pages, and asks before discarding changes. The recipe page has no back button.
+- Edit and delete are now fine icon buttons.
+- "Cook" is hidden for recipes without steps.
+
 ## [1.0.0] - 2026-12-22
 
 First release.

@@ -2,16 +2,28 @@
   import { onMount } from 'svelte'
   import { fade, fly } from 'svelte/transition'
   import Floaties from '../components/Floaties.svelte'
+  import Icon from '../components/Icon.svelte'
+  import TimerPicker from '../components/TimerPicker.svelte'
+  import { prepareAlarm, startAlarm } from '../lib/alarm'
+  import { findDuration, formatClock, formatDuration, isCookingStep } from '../lib/duration'
   import { iosEase } from '../lib/ease'
+  import { groupIngredients } from '../lib/ingredients'
   import { tr } from '../lib/i18n'
   import { go } from '../lib/route'
   import { scaleLine } from '../lib/scale'
   import { allRecipes } from '../lib/store'
+  import { addTime, isRunning, pauseTimer, progress, remainingMs, resumeTimer, startTimer, type TimerState } from '../lib/timer'
   import { keepAwake } from '../lib/wakelock'
 
   let { id, servings }: { id: string; servings?: number } = $props()
   const recipe = $derived($allRecipes.find((r) => r.id === id && !r.deleted))
   const total = $derived(Math.max(recipe?.steps.length ?? 0, 1))
+  const groups = $derived(groupIngredients(recipe?.ingredients ?? []))
+
+  // Without steps there is nothing to walk through: go back to the recipe.
+  $effect(() => {
+    if (recipe && recipe.steps.length === 0) go(`#/r/${id}`)
+  })
 
   let index = $state(0)
   let direction = $state(1)
@@ -36,6 +48,74 @@
   let swiped = $state(false)
 
   let wheelLock = false
+
+  // ---- timers: one per step, several can run at once ----
+  let timers = $state<Record<number, TimerState>>({})
+  let now = $state(Date.now())
+  let picker = $state(false)
+  let ringing = $state<number[]>([])
+  let stopAlarm: (() => void) | null = null
+
+  const stepText = $derived(recipe?.steps[index] ?? '')
+  const suggested = $derived(findDuration(stepText))
+  const cookingStep = $derived(isCookingStep(stepText))
+  const timer = $derived<TimerState | undefined>(timers[index])
+  const others = $derived(Object.entries(timers).filter(([key]) => Number(key) !== index))
+  const anyRunning = $derived(Object.values(timers).some(isRunning))
+  const RING = 2 * Math.PI * 46
+
+  $effect(() => {
+    if (!anyRunning) return
+    const every = setInterval(() => {
+      now = Date.now()
+      for (const [key, t] of Object.entries(timers)) {
+        if (isRunning(t) && remainingMs(t, now) <= 0) {
+          delete timers[Number(key)]
+          ringing = [...ringing, Number(key)]
+          stopAlarm ??= startAlarm()
+        }
+      }
+    }, 250)
+    return () => clearInterval(every)
+  })
+
+  function begin(seconds: number) {
+    prepareAlarm()
+    now = Date.now()
+    timers[index] = startTimer(seconds, now)
+    picker = false
+  }
+  function togglePause() {
+    const t = timers[index]
+    if (!t) return
+    now = Date.now()
+    timers[index] = isRunning(t) ? pauseTimer(t, now) : resumeTimer(t, now)
+  }
+  function plusMinute() {
+    const t = timers[index]
+    if (t) timers[index] = addTime(t, 60, Date.now())
+  }
+  function cancelTimer() {
+    delete timers[index]
+  }
+  function dismissAlarm(extraSeconds = 0) {
+    const step = ringing[0]
+    ringing = ringing.slice(1)
+    if (extraSeconds && step !== undefined) {
+      prepareAlarm()
+      now = Date.now()
+      timers[step] = startTimer(extraSeconds, now)
+    }
+    if (!ringing.length) {
+      stopAlarm?.()
+      stopAlarm = null
+    }
+  }
+  function jump(step: number) {
+    direction = step > index ? 1 : -1
+    index = step
+    swiped = true
+  }
 
   function go_(delta: number) {
     const next = index + delta
@@ -93,11 +173,17 @@
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') go_(1)
       else if (e.key === 'ArrowLeft') go_(-1)
-      else if (e.key === 'Escape') sheet ? (sheet = false) : go(`#/r/${id}`)
+      else if (e.key === 'Escape') {
+        if (ringing.length) dismissAlarm()
+        else if (picker) picker = false
+        else if (sheet) sheet = false
+        else go(`#/r/${id}`)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => {
       release()
+      stopAlarm?.()
       portraitPhone?.removeEventListener('change', onOrientation)
       window.removeEventListener('keydown', onKey)
     }
@@ -119,6 +205,17 @@
       <button class="glass pill" onclick={() => (sheet = true)}>{$tr('showIngredients')}</button>
     </header>
 
+    {#if others.length}
+      <div class="strip" transition:fade={{ duration: ms(200) }}>
+        {#each others as [key, t] (key)}
+          <button class="glass chip" onclick={() => jump(Number(key))}>
+            <Icon name="timer" size={14} />
+            {$tr('timerStepChip', { n: Number(key) + 1 })} · {formatClock(remainingMs(t, now) / 1000)}
+          </button>
+        {/each}
+      </div>
+    {/if}
+
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="stage"
@@ -139,6 +236,42 @@
           <span class="count">{$tr('stepOf', { n: index + 1, total })}</span>
           <span class="ghost-n" aria-hidden="true">{index + 1}</span>
           <p>{recipe.steps[index] ?? recipe.title}</p>
+
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div class="tz" onpointerdown={(e) => e.stopPropagation()}>
+            {#if timer}
+              <div class="ring-box">
+                <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+                  <circle cx="50" cy="50" r="46" class="track" />
+                  <circle cx="50" cy="50" r="46" class="bar" style:stroke-dasharray={RING} style:stroke-dashoffset={RING * progress(timer, now)} />
+                </svg>
+                <output class="clock" aria-live="off">{formatClock(remainingMs(timer, now) / 1000)}</output>
+              </div>
+              <div class="tcontrols">
+                <button class="glass tbtn" onclick={togglePause}>
+                  {isRunning(timer) ? $tr('timerPause') : $tr('timerResume')}
+                </button>
+                <button class="glass tbtn" onclick={plusMinute}>{$tr('timerPlus')}</button>
+                <button class="glass tbtn round-s" onclick={cancelTimer} aria-label={$tr('timerCancel')} title={$tr('timerCancel')}>
+                  <Icon name="close" size={16} stroke={1.8} />
+                </button>
+              </div>
+            {:else if suggested}
+              <div class="offer-row">
+                <button class="tbtn main" onclick={() => begin(suggested)}>
+                  <Icon name="timer" size={20} /> {$tr('timerRun')} · {formatDuration(suggested)}
+                </button>
+                <button class="glass round-s" onclick={() => (picker = true)} aria-label={$tr('timerSet')} title={$tr('timerSet')}>
+                  <Icon name="pencil" size={16} stroke={1.6} />
+                </button>
+              </div>
+            {:else if cookingStep}
+              <div class="offer-row">
+                <span class="offer">{$tr('timerOffer')}</span>
+                <button class="glass tbtn" onclick={() => (picker = true)}><Icon name="timer" size={18} /> {$tr('timerSet')}</button>
+              </div>
+            {/if}
+          </div>
         </div>
       {/key}
     </div>
@@ -166,16 +299,37 @@
           <span></span>
         </div>
         <h2>{$tr('ingredients')}</h2>
-        <ul>
-          {#each recipe.ingredients as line, i (i)}
-            <li>
-              <button class={checked[i] ? 'row done' : 'row'} onclick={() => (checked[i] = !checked[i])}>
-                <span class="box">{checked[i] ? '✓' : ''}</span>
-                <span>{scaleLine(line, recipe.servings, servings ?? recipe.servings)}</span>
-              </button>
-            </li>
-          {/each}
-        </ul>
+        {#each groups as group, g (g)}
+          {#if group.title}<h3 class="group">{group.title}</h3>{/if}
+          <ul>
+            {#each group.items as item (item.index)}
+              <li>
+                <button class={checked[item.index] ? 'row done' : 'row'} onclick={() => (checked[item.index] = !checked[item.index])}>
+                  <span class="box">{checked[item.index] ? '✓' : ''}</span>
+                  <span>{scaleLine(item.line, recipe.servings, servings ?? recipe.servings)}</span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/each}
+      </div>
+    {/if}
+
+    {#if picker}
+      <TimerPicker initialMinutes={Math.round((suggested ?? 600) / 60) || 10} onstart={begin} onclose={() => (picker = false)} />
+    {/if}
+
+    {#if ringing.length}
+      <div class="alarm" role="alertdialog" aria-live="assertive" aria-label={$tr('timerReady')} transition:fade={{ duration: ms(250) }}>
+        <div class="alarm-card">
+          <span class="bell"><Icon name="bell" size={34} stroke={1.5} /></span>
+          <h2>{$tr('timerReady')}</h2>
+          <p>{$tr('timerReadyStep', { n: ringing[0] + 1 })}</p>
+          <div class="abuttons">
+            <button class="glass tbtn" onclick={() => dismissAlarm(120)}>{$tr('timerMore')}</button>
+            <button class="ok" onclick={() => dismissAlarm()}>{$tr('timerStop')}</button>
+          </div>
+        </div>
       </div>
     {/if}
   </div>
@@ -377,6 +531,184 @@
     transform: scale(0.96);
   }
 
+  .strip {
+    width: min(100%, 780px);
+    align-self: center;
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.7rem;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .tz {
+    position: relative;
+    margin-top: 0.4rem;
+    display: grid;
+    gap: 0.9rem;
+    justify-items: start;
+  }
+  .offer-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+  }
+  .offer {
+    color: rgb(250 245 236 / 0.6);
+    font-size: 0.95rem;
+  }
+  .tbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.1rem;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .tbtn.main {
+    border: 0;
+    background: var(--tomato);
+    color: #fff;
+    box-shadow: 0 8px 24px rgb(179 38 30 / 0.4);
+    transition: transform 0.25s var(--spring);
+  }
+  .tbtn.main:active {
+    transform: scale(0.96);
+  }
+  .round-s {
+    width: 2.6rem;
+    height: 2.6rem;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+  }
+  .ring-box {
+    position: relative;
+    width: 7.5rem;
+    height: 7.5rem;
+  }
+  .ring {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .ring circle {
+    fill: none;
+    stroke-width: 5;
+  }
+  .ring .track {
+    stroke: rgb(250 245 236 / 0.14);
+  }
+  .ring .bar {
+    stroke: var(--snow);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.3s linear;
+  }
+  .clock {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-serif);
+    font-size: 1.7rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .tcontrols {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .alarm {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background: rgb(20 8 6 / 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .alarm-card {
+    width: min(360px, 100%);
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: 1.6rem 1.4rem 1.2rem;
+    border-radius: 26px;
+    background: var(--cream);
+    color: var(--ink);
+    text-align: center;
+    box-shadow: 0 24px 70px rgb(0 0 0 / 0.5);
+  }
+  .bell {
+    width: 4.2rem;
+    height: 4.2rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--tomato);
+    color: #fff;
+    animation: ring-bell 0.9s ease-in-out infinite;
+  }
+  @keyframes ring-bell {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(-14deg); }
+    40% { transform: rotate(12deg); }
+    60% { transform: rotate(-8deg); }
+    80% { transform: rotate(5deg); }
+  }
+  .alarm-card h2 {
+    margin: 0.5rem 0 0;
+    font-size: 1.6rem;
+  }
+  .alarm-card p {
+    margin: 0 0 0.6rem;
+    color: var(--muted);
+  }
+  .abuttons {
+    display: flex;
+    gap: 0.6rem;
+    width: 100%;
+  }
+  .abuttons .tbtn {
+    flex: 1;
+    justify-content: center;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .abuttons .ok {
+    flex: 1.4;
+    border: 0;
+    border-radius: 999px;
+    padding: 0.8rem;
+    background: var(--tomato);
+    color: #fff;
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .sheet .group {
+    margin: 0.8rem 0 0;
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    color: var(--tomato-dark);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bell {
+      animation: none;
+    }
+  }
   .backdrop {
     position: absolute;
     inset: 0;

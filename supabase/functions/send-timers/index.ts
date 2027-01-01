@@ -4,6 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 
 const GRACE_MS = 3_000
+const REPEAT_EVERY_MS = 30_000
 const MAX_AGE_MS = 30 * 60_000
 
 Deno.serve(async (req) => {
@@ -23,7 +24,7 @@ Deno.serve(async (req) => {
     .from('timer_alerts')
     .delete()
     .lte('fire_at', new Date(Date.now() - GRACE_MS).toISOString())
-    .select('user_id, key, fire_at, title, body, url')
+    .select('user_id, key, fire_at, title, body, url, repeats')
   if (error) return new Response(error.message, { status: 500 })
   if (!due?.length) return Response.json({ sent: 0 })
 
@@ -33,6 +34,7 @@ Deno.serve(async (req) => {
   const { data: subs } = await db.from('push_subscriptions').select('user_id, endpoint, p256dh, auth').in('user_id', users)
 
   let sent = 0
+  const delivered = new Set<string>()
   const failures: { status?: number; message: string }[] = []
   const gone: { user_id: string; endpoint: string }[] = []
   await Promise.all(
@@ -47,6 +49,7 @@ Deno.serve(async (req) => {
               { TTL: 600, urgency: 'high' },
             )
             sent++
+            delivered.add(`${alert.user_id}:${alert.key}`)
           } catch (e) {
             // 404 / 410: the phone removed the subscription. Forget it.
             const status = (e as { statusCode?: number }).statusCode
@@ -59,6 +62,13 @@ Deno.serve(async (req) => {
     ),
   )
   for (const g of gone) await db.from('push_subscriptions').delete().match(g)
+
+  // A timer keeps nagging (a phone timer rings until you stop it, a notification only dings once):
+  // put the alert back for another round until the app is opened and removes it.
+  const again = fresh
+    .filter((a) => a.repeats > 0 && delivered.has(`${a.user_id}:${a.key}`))
+    .map((a) => ({ ...a, fire_at: new Date(Date.now() + REPEAT_EVERY_MS).toISOString(), repeats: a.repeats - 1 }))
+  if (again.length) await db.from('timer_alerts').upsert(again, { ignoreDuplicates: true })
 
   return Response.json({ sent, removed: gone.length, failures })
 })

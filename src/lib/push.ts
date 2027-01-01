@@ -1,6 +1,6 @@
 import { get } from 'svelte/store'
-import { diffAlerts, vapidKey, type PendingAlert } from './alerts'
-import { activeTimers } from './cooking'
+import { alertKey, diffAlerts, vapidKey, type PendingAlert } from './alerts'
+import { activeTimers, ringing } from './cooking'
 import { tr } from './i18n'
 import { supabase } from './supabase'
 
@@ -12,6 +12,8 @@ import { supabase } from './supabase'
  */
 
 const PUBLIC_KEY = __VAPID_PUBLIC_KEY__
+/** Extra notifications, 30 s apart, if the timer is not acknowledged: about 2 min 30 of nagging. */
+const REPEATS = 5
 
 export function pushSupported(): boolean {
   return (
@@ -64,14 +66,19 @@ async function schedule(alert: PendingAlert): Promise<boolean> {
   const id = await userId()
   if (!id) return false
   const t = get(tr)
-  const { error } = await supabase.from('timer_alerts').upsert({
+  const row = {
     user_id: id,
     key: alert.key,
     fire_at: new Date(alert.fireAt).toISOString(),
     title: alert.recipeTitle,
     body: `${t('timerReady')} ${t('timerReadyStep', { n: alert.step + 1 })}`,
     url: `/#/cook/${alert.recipeId}`,
-  })
+  }
+  const { error } = await supabase.from('timer_alerts').upsert({ ...row, repeats: REPEATS })
+  // Server not upgraded yet (no `repeats` column): still send a single notification.
+  if (error?.code === '42703' || error?.code === 'PGRST204') {
+    return !(await supabase.from('timer_alerts').upsert(row)).error
+  }
   return !error
 }
 
@@ -103,6 +110,10 @@ export function startPushSync(): () => void {
     else if (pushSupported() && Notification.permission === 'granted') void enablePush()
   })
   resync = sync
+  // A timer that rings in the app (including after opening it from a notification) stops the nagging.
+  const stopRinging = ringing.subscribe((list) => {
+    if (pushSupported() && list.length) void cancel(list.map((r) => alertKey(r.recipeId, r.step))).catch(() => {})
+  })
   const online = () => {
     known = {}
     sync()
@@ -110,6 +121,7 @@ export function startPushSync(): () => void {
   window.addEventListener('online', online)
   return () => {
     stop()
+    stopRinging()
     resync = null
     window.removeEventListener('online', online)
   }

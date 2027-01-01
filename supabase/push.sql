@@ -18,8 +18,13 @@ create table if not exists public.timer_alerts (
   title text not null,
   body text not null,
   url text not null default '/',
+  -- How many more times to repeat the notification (every 30 s) until the app is opened.
+  repeats int not null default 0,
   primary key (user_id, key)
 );
+
+-- Upgrading from 1.2.0: the column above is new.
+alter table public.timer_alerts add column if not exists repeats int not null default 0;
 
 create index if not exists timer_alerts_due_idx on public.timer_alerts (fire_at);
 

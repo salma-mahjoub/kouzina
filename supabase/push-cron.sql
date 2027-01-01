@@ -1,4 +1,4 @@
--- Timer notifications: the schedule. Run once, AFTER push.sql and after deploying the
+-- Timer notifications: the schedule. Replace BOTH placeholders below, or it will not work. Run once, AFTER push.sql and after deploying the
 -- send-timers function (see README). Replace the two placeholders first:
 --   <PROJECT_REF>   the part before .supabase.co in your project URL
 --   <CRON_SECRET>   the same secret you gave the function (CRON_SECRET)

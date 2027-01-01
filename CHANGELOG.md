@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2027-01-01
+
+### Changed
+- Timer notifications repeat every 30 seconds (up to 6 times) until you open the app, because a web notification can only play one short sound. Upgrade: add the `repeats` column (see `supabase/push.sql`) and redeploy the `send-timers` function.
+
+### Fixed
+- `supabase/push-cron.sql` documents that its two placeholders must be replaced before running.
+
 ## [1.2.0] - 2027-01-01
 
 ### Added

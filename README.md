@@ -1,7 +1,7 @@
 # Kouzina
 
 [![CI](https://github.com/salma-mahjoub/kouzina/actions/workflows/ci.yml/badge.svg)](https://github.com/salma-mahjoub/kouzina/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.2.0-b3342a)
+![Version](https://img.shields.io/badge/version-1.2.1-b3342a)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **Live demo: https://kouzina-uqie.vercel.app**

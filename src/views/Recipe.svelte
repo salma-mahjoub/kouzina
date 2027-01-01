@@ -1,8 +1,10 @@
 <script lang="ts">
+  import Icon from '../components/Icon.svelte'
   import Photo from '../components/Photo.svelte'
   import { categoryLabel } from '../lib/categories'
   import { ask } from '../lib/dialog'
   import { tr } from '../lib/i18n'
+  import { countIngredients, groupIngredients } from '../lib/ingredients'
   import { go } from '../lib/route'
   import { scaleLine } from '../lib/scale'
   import { allRecipes, categories, deleteRecipe } from '../lib/store'
@@ -13,6 +15,7 @@
   let servings = $state<number | null>(null)
   let checked = $state<Record<number, boolean>>({})
   const current = $derived(servings ?? recipe?.servings ?? 4)
+  const groups = $derived(groupIngredients(recipe?.ingredients ?? []))
   const notes = $derived(recipe?.notes ? recipe.notes.split('\n').filter(Boolean) : [])
 
   async function remove() {
@@ -31,8 +34,6 @@
 
 {#if recipe}
   <article>
-    <a class="back" href="#/">← {$tr('back')}</a>
-
     <header class={recipe.photo_path ? 'hero photo' : 'hero'}>
       {#if recipe.photo_path}<div class="img"><Photo path={recipe.photo_path} full alt="" /></div>{/if}
       <div class="rings" aria-hidden="true"></div>
@@ -40,16 +41,18 @@
         {#if category}<span class="tag">{categoryLabel(category, $tr)}</span>{/if}
         <h1>{recipe.title}</h1>
         <p class="meta">
-          {$tr('servings', { n: recipe.servings })} · {$tr('ingredientsCount', { n: recipe.ingredients.length })} ·
-          {$tr('stepsCount', { n: recipe.steps.length })}
+          {$tr('servings', { n: recipe.servings })} · {$tr('ingredientsCount', { n: countIngredients(recipe.ingredients) })}{#if recipe.steps.length}
+            · {$tr('stepsCount', { n: recipe.steps.length })}{/if}
         </p>
       </div>
     </header>
 
-    <a class="btn cook" href={`#/cook/${id}?s=${current}`}>▶ {$tr('startCooking')}</a>
+    {#if recipe.steps.length}
+      <a class="btn cook" href={`#/cook/${id}?s=${current}`}>▶ {$tr('startCooking')}</a>
+    {/if}
 
     <div class="cols">
-    {#if recipe.ingredients.length}
+    {#if groups.length}
       <section class="card">
         <div class="head">
           <h2>{$tr('ingredients')}</h2>
@@ -59,16 +62,19 @@
             <button aria-label="+" onclick={() => (servings = Math.min(99, current + 1))}>+</button>
           </div>
         </div>
-        <ul class="ingredients">
-          {#each recipe.ingredients as line, i (i)}
-            <li>
-              <button class={checked[i] ? 'tick done' : 'tick'} onclick={() => (checked[i] = !checked[i])}>
-                <span class="box">{checked[i] ? '✓' : ''}</span>
-                <span class="label">{scaleLine(line, recipe.servings, current)}</span>
-              </button>
-            </li>
-          {/each}
-        </ul>
+        {#each groups as group, g (g)}
+          {#if group.title}<h3 class="group">{group.title}</h3>{/if}
+          <ul class="ingredients">
+            {#each group.items as item (item.index)}
+              <li>
+                <button class={checked[item.index] ? 'tick done' : 'tick'} onclick={() => (checked[item.index] = !checked[item.index])}>
+                  <span class="box">{checked[item.index] ? '✓' : ''}</span>
+                  <span class="label">{scaleLine(item.line, recipe.servings, current)}</span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/each}
       </section>
     {/if}
 
@@ -102,9 +108,10 @@
     </div>
     </div>
 
-    <div class="actions">
-      <a class="btn ghost" href={`#/edit/${id}`}>{$tr('edit')}</a>
-      <button class="btn ghost danger" onclick={remove}>{$tr('delete')}</button>
+    <div class="actions" role="group">
+      <a class="icon" href={`#/edit/${id}`} aria-label={$tr('edit')} title={$tr('edit')}><Icon name="pencil" size={20} stroke={1.4} /></a>
+      <span class="sep" aria-hidden="true"></span>
+      <button class="icon danger" onclick={remove} aria-label={$tr('delete')} title={$tr('delete')}><Icon name="trash" size={20} stroke={1.4} /></button>
     </div>
   </article>
 {:else}
@@ -116,10 +123,6 @@
     display: grid;
     gap: 1.5rem;
     padding-bottom: 3rem;
-  }
-  .back {
-    color: var(--muted);
-    text-decoration: none;
   }
   .cols,
   .main {
@@ -215,17 +218,50 @@
   }
 
   .actions {
+    justify-self: center;
     display: flex;
-    gap: 0.5rem;
+    align-items: center;
+    gap: 0.2rem;
     margin-top: 0.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--line);
+    padding: 0.3rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper);
   }
-  .actions a {
+  .icon {
+    width: 2.8rem;
+    height: 2.8rem;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ink);
     text-decoration: none;
+    transition: background 0.2s, transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
   }
-  .danger {
+  .icon:hover {
+    background: var(--cream);
+  }
+  .icon:active {
+    transform: scale(0.9);
+  }
+  .icon.danger {
     color: var(--tomato-dark);
+  }
+  .sep {
+    width: 1px;
+    height: 1.4rem;
+    background: var(--line);
+  }
+  .group {
+    margin: 0.9rem 0 0.1rem;
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    color: var(--tomato-dark);
+  }
+  .group:first-of-type {
+    margin-top: 0.4rem;
   }
   .cook {
     text-align: center;
@@ -235,11 +271,6 @@
     border: 1px solid var(--line);
     padding: 0.95rem;
   }
-  .actions .ghost {
-    flex: 1;
-    text-align: center;
-  }
-
   h2 {
     margin: 0 0 0.8rem;
     font-size: 1.4rem;

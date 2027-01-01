@@ -4,7 +4,9 @@
   import { tr } from '../lib/i18n'
   import { categories, deleteRecipe } from '../lib/store'
   import type { Recipe } from '../lib/types'
+  import { placeholderKind } from '../lib/placeholder'
   import Photo from './Photo.svelte'
+  import Placeholder from './Placeholder.svelte'
 
   let { recipe }: { recipe: Recipe } = $props()
   const category = $derived($categories.find((c) => c.id === recipe.category_id))
@@ -74,7 +76,9 @@
     onclick={click}
     draggable="false"
   >
-    <div class="thumb"><Photo path={recipe.photo_path} /></div>
+    <div class="thumb">
+      {#if recipe.photo_path}<Photo path={recipe.photo_path} />{:else}<Placeholder kind={placeholderKind(category?.key)} seed={recipe.id} />{/if}
+    </div>
     <div class="text">
       <h3>{recipe.title}</h3>
       <p>

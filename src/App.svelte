@@ -1,8 +1,11 @@
 <script lang="ts">
   import Dialog from './components/Dialog.svelte'
+  import TimerHost from './components/TimerHost.svelte'
   import Icon from './components/Icon.svelte'
   import Logo from './components/Logo.svelte'
+  import { prepareAlarm } from './lib/alarm'
   import { pendingRecoveryCode, session, usernameFromEmail } from './lib/auth'
+  import { resetCooking, startTimerEngine } from './lib/cooking'
   import { tr } from './lib/i18n'
   import { onboarded } from './lib/onboarding'
   import { route } from './lib/route'
@@ -15,6 +18,17 @@
   import Profile from './views/Profile.svelte'
   import Recipe from './views/Recipe.svelte'
   import RecoveryCode from './views/RecoveryCode.svelte'
+
+  // Timers keep counting on every screen, and ring wherever you are in the app.
+  $effect(() => startTimerEngine())
+  // Browsers only allow sound after a tap: unlock it on the first one, so a timer can ring later.
+  $effect(() => {
+    window.addEventListener('pointerdown', prepareAlarm, { once: true })
+    return () => window.removeEventListener('pointerdown', prepareAlarm)
+  })
+  $effect(() => {
+    if ($session === null) resetCooking()
+  })
 
   let collapsed = $state(typeof localStorage !== 'undefined' && localStorage.getItem('recipes.sidebar') === 'collapsed')
   $effect(() => {
@@ -121,6 +135,7 @@
 </div>
 
 <Dialog />
+<TimerHost />
 
 <style>
   .shell {

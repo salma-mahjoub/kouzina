@@ -5,6 +5,7 @@
   import { ask } from '../lib/dialog'
   import { tr } from '../lib/i18n'
   import { countIngredients, groupIngredients } from '../lib/ingredients'
+  import { cookingSessions } from '../lib/cooking'
   import { go } from '../lib/route'
   import { scaleLine } from '../lib/scale'
   import { allRecipes, categories, deleteRecipe } from '../lib/store'
@@ -15,6 +16,7 @@
   let servings = $state<number | null>(null)
   let checked = $state<Record<number, boolean>>({})
   const current = $derived(servings ?? recipe?.servings ?? 4)
+  const resumeAt = $derived(($cookingSessions[id]?.step ?? 0) > 0 && (recipe?.steps.length ?? 0) > ($cookingSessions[id]?.step ?? 0) ? $cookingSessions[id].step : 0)
   const groups = $derived(groupIngredients(recipe?.ingredients ?? []))
   const notes = $derived(recipe?.notes ? recipe.notes.split('\n').filter(Boolean) : [])
 
@@ -48,7 +50,7 @@
     </header>
 
     {#if recipe.steps.length}
-      <a class="btn cook" href={`#/cook/${id}?s=${current}`}>▶ {$tr('startCooking')}</a>
+      <a class="btn cook" href={`#/cook/${id}?s=${current}`}>▶ {resumeAt ? $tr('resumeCooking', { n: resumeAt + 1 }) : $tr('startCooking')}</a>
     {/if}
 
     <div class="cols">

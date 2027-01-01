@@ -4,12 +4,17 @@ import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // The app name lives in app.config.json: change it there and it updates everywhere.
-const { name: appName } = JSON.parse(readFileSync(new URL('./app.config.json', import.meta.url), 'utf8')) as { name: string }
+const { name: appName, vapidPublicKey } = JSON.parse(readFileSync(new URL('./app.config.json', import.meta.url), 'utf8')) as {
+  name: string
+  vapidPublicKey?: string
+}
 
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
     __APP_NAME__: JSON.stringify(appName),
+    // Public by design (the private half stays on the server). VITE_VAPID_PUBLIC_KEY overrides it.
+    __VAPID_PUBLIC_KEY__: JSON.stringify(process.env.VITE_VAPID_PUBLIC_KEY || vapidPublicKey || ''),
   },
   plugins: [
     svelte(),

@@ -11,7 +11,7 @@ import { supabase } from './supabase'
  * still work and ring inside the app.
  */
 
-const PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined
+const PUBLIC_KEY = __VAPID_PUBLIC_KEY__
 
 export function pushSupported(): boolean {
   return (

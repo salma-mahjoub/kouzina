@@ -66,7 +66,7 @@ supabase secrets set --env-file supabase/push-secrets.local --project-ref <proje
 ```
 
 4. Fill the two placeholders in [`supabase/push-cron.sql`](supabase/push-cron.sql) and run it (it calls the function every 30 seconds, only when a timer is due).
-5. Set `VITE_VAPID_PUBLIC_KEY` (the public key) next to the Supabase variables, locally and on your host.
+5. Put the public key in `app.config.json` as `vapidPublicKey` (or set `VITE_VAPID_PUBLIC_KEY` on your host).
 
 On iPhone the app must be added to the Home Screen (iOS 16.4 or later). Without this setup nothing breaks:
 timers simply ring in the app.
